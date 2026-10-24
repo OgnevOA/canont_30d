@@ -1,0 +1,179 @@
+# Canon't EOS 30x30D
+
+**0.0009 megapixels. 6-bit. No regrets.**
+
+A camera built around the image sensor of an optical mouse. The ADNS-3080 is the
+chip that used to watch your desk go by. Put a lens on it and it sees a 30×30
+pixel, 64-gray-level picture of the world. Hook that up to an M5Stack Core2, give
+it a Canon-style interface, and you get the least capable camera ever built,
+which still has a light meter, exposure modes and Wi-Fi sharing.
+
+![Live view](docs/screenshots/live.png)
+
+## Features
+
+- **Live view** at 8× scale (240×240) with an AF point, plus a real exposure
+  level indicator driven by the brightness of the frame
+- **Shutter speeds** from 1/48000 to 1/400 in half-stop steps, or **P mode**:
+  automatic exposure that adjusts the shutter as you point the camera around
+- **Frame stacking**: average 2–16 frames per shot to cut noise and resolve
+  tones between the sensor's 64 levels
+- **Auto levels**: stretches the contrast to full black and white
+- **Review** after each shot with a histogram, then save or discard
+- **Playback** with swipe navigation, a thumbnail index, shot info and delete
+- **Canon-style menus**: Quick Control (Q) and a tabbed MENU
+- **Wi-Fi transfer**: the camera starts its own access point and shows a QR
+  code to join it. Your phone then opens a page listing every picture to
+  download.
+- Pictures are saved as `IMG_0001.BMP`, `IMG_0002.BMP`, … on the SD card
+
+## Hardware
+
+| Part | Notes |
+|---|---|
+| M5Stack Core2 | ESP32 with PSRAM, 320×240 touch screen, SD card slot, battery |
+| ADNS-3080 module | The 3DRobotics breakout with a lens (often sold for ArduPilot optical flow) |
+| Case | 3D printable: [`hardware/ADNS3080_1.3mf`](hardware/ADNS3080_1.3mf) |
+
+### Wiring
+
+| Core2 (M-Bus) | ADNS-3080 module |
+|---|---|
+| 3V3 | 3V |
+| GND | GND |
+| GPIO23 (MOSI) | MOSI |
+| GPIO38 (MISO) | MISO |
+| GPIO18 (SCK) | SCLK |
+| GPIO33 | NCS |
+| **GPIO32** | **RST** |
+
+**The RST wire is required.** Grabbing an image puts the sensor into
+frame-capture mode, which stops its internal frame clock until the next reset,
+and new shutter settings only take effect while that clock runs. Without RST,
+the shutter stays at whatever the sensor started with. The camera detects this
+and says so on the boot screen.
+
+The SD card shares the SPI bus (CS on GPIO4). GPIO32 is also the data line of
+the red Port A connector, so leave Port A unused.
+
+## Building
+
+Arduino IDE 2 or `arduino-cli`:
+
+- **Board package:** `esp32` by Espressif, 3.3.x
+- **Board:** M5Core2 (`esp32:esp32:m5stack_core2`), with PSRAM enabled (the default)
+- **Libraries:** M5Unified 0.2.x and M5GFX 0.2.x
+
+```sh
+arduino-cli compile --fqbn esp32:esp32:m5stack_core2 .
+arduino-cli upload  --fqbn esp32:esp32:m5stack_core2 -p /dev/ttyUSB0 .
+```
+
+On Linux, uploading needs access to the serial port: add yourself to the
+`dialout` group. On Fedora Atomic (Silverblue, Bazzite, …) first copy the
+group with `grep -E '^dialout:' /usr/lib/group | sudo tee -a /etc/group`.
+
+## Using it
+
+| Key | |
+|---|---|
+| **A** | Shutter. From any other screen it goes back to shooting, like half-pressing on a real Canon. |
+| **B** | Playback, and back |
+| **C** | Quick Control, and back |
+| **C** (hold) | MENU |
+
+The touch screen does the rest:
+
+- Tap the picture to take it, Canon touch-shutter style.
+- Tap a sidebar tile to open Quick Control on that setting.
+- Swipe Quick Control's bottom strip like a dial to change the value.
+- Swipe left or right in playback to change images, and up or down in the index to change pages.
+- Tap the Wi-Fi icon to share the card.
+
+| | |
+|---|---|
+| ![Quick Control](docs/screenshots/quick_control.png) | ![Review](docs/screenshots/review.png) |
+| Quick Control | Review, with histogram |
+| ![Playback](docs/screenshots/playback.png) | ![Index](docs/screenshots/index.png) |
+| Playback | Index |
+| ![Menu](docs/screenshots/menu_shoot.png) | ![P mode](docs/screenshots/live_auto.png) |
+| MENU | P mode: the camera picks the shutter |
+
+Wi-Fi transfer, as designed (the screen shows the camera's own network and
+password):
+
+![Wi-Fi transfer](docs/mockups/08_wifi.png)
+
+### Image files
+
+Every picture is a 30×30, 24-bit grayscale BMP, so anything can open it. The
+two reserved fields of the BMP header hold the shot info that playback shows:
+
+| Offset | Content |
+|---|---|
+| 6 | Shutter speed denominator (1500 = 1/1500 s) |
+| 8 | `0xC000` marker, bit 6 = P mode, bit 5 = auto levels, bits 0–4 = frames stacked |
+
+Files without the marker, such as the `frame_*.bmp` files from older firmware,
+still open, just without shot info.
+
+## Code map
+
+| File | |
+|---|---|
+| `ADNS3090_Camera.ino` | Startup and main loop |
+| `A3080` | ADNS-3080 driver: registers, frame capture, exposure |
+| `Camera` | Sensor setup, shutter speeds, stacking, auto levels, light meter, P mode |
+| `Storage` | SD card, file naming, BMP read/write |
+| `Settings` | Preferences in NVS |
+| `Ui` | Screen buffer in PSRAM, theme, icons, touch and key input |
+| `Screens*` | The screens and how they hand over to each other |
+| `FileTransfer` | Wi-Fi access point and download page |
+| `Sound`, `Logo.h` | Beeps, and the wordmark bitmap |
+
+Every screen is drawn into a full-screen canvas in PSRAM and pushed when it's
+complete. Live view pushes only the 240×240 viewfinder each frame, and the
+sidebar only when something on it changes.
+
+## Development console
+
+The firmware accepts commands over USB serial (115200 baud), one per line, so the
+interface can be driven and checked from a computer:
+
+| Command | |
+|---|---|
+| `A` `B` `C` `M` | Press shutter, play, Q, or hold Q (menu) |
+| `T x y` | Tap |
+| `F L` / `F R` / `F U` / `F D` | Swipe |
+| `S` | Dump a screenshot |
+
+[`tools/devctl.py`](tools/devctl.py) sends commands and saves screenshots as
+PNG (needs Pillow):
+
+```sh
+python3 tools/devctl.py /dev/ttyUSB0 shots "T 270 50" S=quick "C" W=500 S=live
+```
+
+The screenshots in `docs/screenshots` were taken this way. The designs in
+[`docs/mockups`](docs/mockups) came first and were rendered with the device's
+own fonts.
+
+## Things learned the hard way
+
+- **The sensor stays powered across ESP32 resets.** Reflashing or resetting over
+  USB doesn't reset it, so a frozen frame-capture state survives reboots.
+  That's the other reason the RST wire matters.
+- **Don't `pinMode()` an SPI pin on ESP32 Arduino core 3.x.** It takes the
+  pin away from the SPI bus. Doing it to MISO (GPIO38) makes every read from
+  the sensor and the SD card return `0x00`.
+- **M5Unified 0.2.x doesn't open `Serial` unless asked:** set
+  `cfg.serial_baudrate` before `M5.begin()`.
+- **The ADNS-3080 has no gain control.** Exposure is the shutter only, so "auto
+  ISO" is really automatic shutter (P mode).
+
+## Credits
+
+The ADNS-3080 driver started from [RCmags/ADNS3080](https://github.com/RCmags/ADNS3080).
+
+Canon and EOS are trademarks of Canon Inc. This is a parody and has nothing to
+do with them, which they would be the first to confirm.

@@ -1,0 +1,5 @@
+# Keep LF in the repository whatever the platform, since this project moves
+# between Windows and Linux.
+* text=auto eol=lf
+*.png binary
+*.3mf binary
