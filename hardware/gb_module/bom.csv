@@ -1,0 +1,12 @@
+Ref,Qty,Value,Part number,Footprint,Notes
+U1,1,74HCT245,74HCT245D (Nexperia) or SN74HCT245DW (TI),SOIC-20W 7.5 mm,"Octal buffer at 5 V; HCT inputs accept 3.3 V logic"
+D1,1,BAT54,"BAT54,215 (Nexperia)",SOT-23,"Single diode: pin 1 anode, pin 3 cathode. Not BAT54A/C/S"
+R1,1,100R,any,0805,VOUT series resistor
+R2,1,10k,any,0805,READ divider (top)
+R3,1,20k,any,0805,READ divider (bottom)
+C1,1,100nF,"X7R, 16 V+",0805,U1 decoupling
+C2,1,10uF,"X5R, 10 V+",0805,5V bulk
+J1,1,JST ZH 9-pin side entry,S9B-ZR-SM4A-TF (JST),SMD,Game Boy Camera sensor ribbon
+J2,1,JST PH 2-pin side entry,S2B-PH-K-S (JST),THT,Battery (LiPo plug)
+J3,1,1x2 pin header 2.54 mm,any,THT,Battery pins (optional)
+J4,1,2x15 stacking header 2.54 mm,"long-pin female ""stacking"" header, 2x15",THT,"M-Bus: body on the bottom, pins up into the Core2"

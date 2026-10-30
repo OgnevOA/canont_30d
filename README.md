@@ -34,6 +34,7 @@ which still has a light meter, exposure modes and Wi-Fi sharing.
 | M5Stack Core2 | ESP32 with PSRAM, 320×240 touch screen, SD card slot, battery |
 | ADNS-3080 module | The 3DRobotics breakout with a lens (often sold for ArduPilot optical flow) |
 | Case | 3D printable: [`hardware/ADNS3080_1.3mf`](hardware/ADNS3080_1.3mf) |
+| GB sensor module | *Next sensor, not yet built:* an M5Stack-format board for a Game Boy Camera sensor, see [`hardware/gb_module`](hardware/gb_module) |
 
 ### Wiring
 
