@@ -17,7 +17,7 @@ meshes = {k: (np.array(p, dtype=float), np.array(t, dtype=int)) for k, (p, t) in
 
 COLORS = {
     "tub": (205, 205, 200), "cover": (60, 60, 64), "lens_box": (35, 35, 38), "holder": (20, 20, 22),
-    "cap_shutter": (200, 30, 30), "cap_play": (90, 90, 95),
+    "grip": (60, 60, 64), "button": (200, 200, 205),
     "plunger_1": (90, 90, 95), "plunger_2": (90, 90, 95),
     "epaper": (40, 110, 70), "carrier": (30, 70, 150), "bracket": (230, 160, 40), "battery": (150, 150, 165),
 }
@@ -91,18 +91,18 @@ def render(names, azim, elev, offsets=None, size=(1400, 1000), title=""):
     return im
 
 
-PRINTED = ["tub", "cover", "lens_box", "cap_shutter", "cap_play", "plunger_1", "plunger_2"]
+PRINTED = ["tub", "cover", "lens_box", "grip", "plunger_1", "plunger_2"]
 INSIDE = ["epaper", "carrier", "bracket", "battery"]
 
 views = {
-    "render_front.png": render(PRINTED + ["holder"], 35, 22, title="Front, with the CS lens holder"),
-    "render_back.png": render(PRINTED + ["epaper"], 215, 20, title="Back, with the e-paper board"),
+    "render_front.png": render(PRINTED + ["holder", "button"], 35, 22, title="Front: CS lens holder, grip with the shutter button"),
+    "render_back.png": render(PRINTED + ["epaper", "button"], 215, 20, title="Back, with the e-paper board"),
 }
 explode = {"tub": (0, 0, 0), "epaper": (0, 0, -25), "carrier": (0, 0, -55), "battery": (0, 0, -55),
-           "cover": (0, 0, -80), "cap_shutter": (0, 25, 0), "cap_play": (0, 25, 0), "bracket": (0, 0, -100),
+           "cover": (0, 0, -80), "grip": (0, 0, -120), "button": (0, 25, -120), "bracket": (0, 0, -100),
            "lens_box": (0, 0, -120), "holder": (0, 0, -145), "plunger_1": (0, -12, 0), "plunger_2": (0, -12, 0)}
-views["render_exploded.png"] = render(PRINTED + INSIDE + ["holder"], 55, 18, explode, size=(1600, 1000),
-                                      title="Exploded: tub, e-paper board, carrier + battery, cover, sensor bracket, lens box, CS holder")
+views["render_exploded.png"] = render(PRINTED + INSIDE + ["holder", "button"], 55, 18, explode, size=(1600, 1000),
+                                      title="Exploded: tub, e-paper board, carrier + battery, cover, grip + shutter, sensor bracket, lens box, CS holder")
 views["render_inside.png"] = render(["cover", "battery", "lens_box", "holder"], 160, 25,
                                     title="Inside the cover, carrier left out: the cup behind the sensor, its cable hole facing J1")
 for name, im in views.items():

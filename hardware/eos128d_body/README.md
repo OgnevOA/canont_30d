@@ -3,7 +3,9 @@
 A rangefinder-style box for the Canon't EOS 128D: the Waveshare
 ESP32-S3-ePaper-3.97 board behind a window in the back, the
 [carrier](../eos128d_carrier), a 103450 LiPo, and on the front a metal CS lens
-holder with the Game Boy Camera sensor in its bracket between the holder's legs.
+holder with the Game Boy Camera sensor in its bracket between the holder's legs,
+and a grip with a 12 mm metal shutter button whose body is a touch sensor:
+touch it to meter (the half press), push to shoot.
 
 **Status: designed, not yet printed.** The parts fit together and around the
 boards in CAD (checked against Waveshare's STEP model, the carrier's KiCad
@@ -16,7 +18,8 @@ printing*.
 
 ![Exploded](render_exploded.png)
 
-About 104 × 74 × 24 mm with the button hump, plus 15 mm of lens holder. Made
+About 104 × 66 × 24 mm, plus the 20 mm grip and the 15 mm lens holder on the
+front. Made
 in FreeCAD, from a script: `body.py` holds every dimension in one block at the
 top.
 
@@ -31,10 +34,10 @@ sensor on the cover's inside.
 
 | File | | Prints |
 |---|---|---|
-| `stl/tub.stl` | Back wall with the display window, the four sides, and the button hump | Back face down |
+| `stl/tub.stl` | Back wall with the display window and the four sides | Back face down |
 | `stl/cover.stl` | Front plate, with everything inside mounted on it | Front face down |
 | `stl/lens_box.stl` | Closes the sides of the lens holder round the sensor | Top wall down. Black filament |
-| `stl/cap_shutter.stl`, `stl/cap_play.stl` | Button caps | Flange down |
+| `stl/grip.stl` | Front grip, with the shutter button in its top | Back face down |
 | `stl/plunger.stl` | Push rod for the board's BOOT and PWR side buttons. Print 2 | Head down |
 
 ## Hardware
@@ -42,12 +45,14 @@ sensor on the cover's inside.
 | Qty | Part | Where |
 |---|---|---|
 | 1 | CS lens holder, metal, 15 mm (7 mm legs + 8 mm ring), four M2-tapped legs on a 38 mm square | Front of the cover |
-| 8 | M3 heat-set insert, about 4.6 mm OD, up to 5.7 mm long (4.0 mm holes) | 4 in the cover's corner blocks, 4 in the carrier standoffs |
+| 1 | 12 mm metal pushbutton, momentary, LED (5 V, with its own resistor), M12 × 0.75 thread, 24.5 mm behind the flange | Shutter, in the grip. Its body is the touch electrode |
+| 11 | M3 heat-set insert, about 4.6 mm OD, up to 5.7 mm long (4.0 mm holes) | 4 in the cover's corner blocks, 4 in the carrier standoffs, 3 in the grip |
+| 3 | M3 × 8 | Grip, from inside the cover |
 | 4 | M3 × 8 | Through the side walls into the corner blocks: hold the body together |
 | 4 | M3 × 6 | Carrier onto its standoffs |
 | 4 | M2 × 6 countersunk | Lens holder, from inside the cover into its legs |
 | 2 | M2 × 6 self-tapping, pan head | Sensor bracket's ears onto the cover's front face (1.6 mm pilot holes) |
-| 2 | 6 × 6 mm tact switch, 5 mm tall | Shutter (a two-stage one) and PLAY |
+| 1 | M3 or M4 ring terminal | The touch wire, under the shutter's nut |
 | 1 | 103450 LiPo, 34 × 50 × 10 mm | Check its plug fits the e-paper board's battery connector |
 
 The e-paper board takes no screws: the cover's corner blocks press on its four
@@ -68,29 +73,36 @@ Seen from the back, in depth order:
 | 23.1 – 28.0 mm | Sensor bracket, its ears in 0.9 mm pockets in the cover's front face. The sensor die at 26.5 mm |
 | 23.2 – 29.5 mm | Lens box, round the bracket, between the holder's legs, its walls in a groove in the cover |
 | 24 – 39 mm | Lens holder, legs on the cover. Its lens seat is 12.5 mm in front of the die |
+| 24 – 44 mm | Grip, at the right (seen from behind), the shutter in its top |
 
 1. Press the inserts in.
-2. Sensor: screw the eyeball board to the bracket, and plug its cable in.
+2. Grip: solder the shutter's wires (LED +, LED −, the two NO terminals) and
+   crimp the touch wire's ring terminal. Push the nut and ring terminal into
+   the slot in the grip's back, thread the button into it from the top, and
+   lead the wires out of the channel in the grip's back, through the hole in
+   the cover. Screw the grip on with three M3 × 8 from inside, before the
+   battery: two of the heads sit under it.
+3. Sensor: screw the eyeball board to the bracket, and plug its cable in.
    Black tape over the eyeball board's back stops light through the FR4.
    From the front, feed the cable's free end through the opening and out of
    the cup's side hole, put the bracket's ears in their pockets, and screw
    them down with the two M2 screws. Then the lens box over it, its walls in
    the groove, and the holder: its legs through the box's corners, four
    countersunk M2 from inside. Tape over the cup's cable hole.
-3. Carrier: plug the sensor cable into J1, which sits right beside the cup's
+4. Carrier: plug the sensor cable into J1, which sits right beside the cup's
    hole (J1 has 10 mm of room for the plug), then screw the carrier to its
    standoffs. Trim J1's pins on the back to about 1.5 mm. Plug the battery
    into the e-paper board before this step if its connector ends up under
    the carrier (see *Wiring room*).
-4. Battery between the ribs on the cover. A pad of foam behind it.
-5. Tub: drop the two plungers into the bottom holes from inside, then slide
+5. Battery between the ribs on the cover, on its four pads. A pad of foam
+   behind it.
+6. Tub: drop the two plungers into the bottom holes from inside, then slide
    the e-paper board in, glass first. Its thumbwheel runs in the slot in the
    top wall.
-6. Hump: from the front, slide each cap in under the ceiling and up into its
-   hole, then slide its switch under it into the recess in the floor. The
-   wires go down through the hole near the front.
-7. Wire J2 to the board's Pin Out pads, J3 to the switches, the battery to
-   the board.
+7. Wire J2 to the board's Pin Out pads, the battery to the board, and J3:
+   pin 1 the shutter's body (touch), 2 GND (one NO terminal and LED −),
+   4 FULL (the other NO terminal), 6 the shutter's LED +. Pins 3 (HALF) and
+   5 (PLAY) stay free.
 8. Put the cover on: its pins find the board's standoffs, its tongue fills
    the wheel slot. Four M3 × 8 through the sides.
 
@@ -141,14 +153,20 @@ STEP model, seen from behind:
   (SPK, RTC, BAT from the right), at X ≈ 33, under the carrier's bottom edge.
   Its plug goes in from above and its wires leave toward the middle, so they
   run under the carrier (2.9 – 5.9 mm) and come out between the carrier and
-  the battery. Thin wire, and plug it in before the carrier goes on. The sensor cable crosses 1.2 mm from J1's plug to
-the cup's hole. Behind the eyeball board, the cup leaves 9 mm for its plug
-and the cable's turn.
+  the battery. Thin wire, and plug it in before the carrier goes on.
+- **Sensor cable:** it crosses 1.2 mm from J1's plug to the cup's hole.
+  Behind the eyeball board, the cup leaves 9 mm for its plug and the cable's
+  turn.
+- **Shutter:** its wires come through the cover beside the battery, at the
+  right (seen from behind), run down the 6 mm channel between the battery and
+  the right wall, round the battery's lower end and left along the bottom to
+  J3.
 
 Left side: microSD slot (push the card in with a fingernail), the e-paper
-board's USB-C (charging and flashing), and the XIAO's USB-C. Bottom: BOOT (left,
-seen from behind) and PWR. Top: thumbwheel (scroll and push) at the back, PLAY just right of it,
-the shutter at the front.
+board's USB-C (charging and flashing), and the XIAO's USB-C. Bottom: BOOT
+(left, seen from behind) and PWR. Top: thumbwheel (scroll and push) at the
+back; a long press on it is PLAY (in the firmware). Shutter: on top of the
+grip, at the front.
 
 ## Before printing
 
@@ -171,8 +189,9 @@ the shutter at the front.
    stiffer cover (PETG, or a thicker `COVER_T`).
 5. **The battery** with its protection board: 103450 cells vary from 50 to 54
    mm long. The ribs leave 52 mm.
-6. **The switches:** the hump is sized for 6 × 6 mm switches with the
-   actuator top 5 mm above their base (`SW_H`).
+6. **The shutter:** the grip takes its nut as 13.7 mm across the flats (`NUT_FLATS`) and up to 3.2 mm thick with
+   the ring terminal, and 31 mm from its flange to the end of the soldered
+   wires (`BTN_LEN`).
 7. **Inserts:** `INSERT_D` and `INSERT_L` for the ones you have.
 8. **Fit:** print a corner of the tub and the cover's lip first if the
    printer runs tight; the clearances are 0.15 – 0.4 mm.

@@ -9,12 +9,13 @@ STEP model's own x and y), Z toward the person holding it. Depths below are
 given as d, millimetres forward from the back face, so Z = -d.
 
 Printed parts, all for PLA or PETG without supports:
-    tub         back wall with the display window, the four sides and the
-                button hump; printed back face down
+    tub         back wall with the display window and the four sides;
+                printed back face down
     cover       front plate, with everything that mounts inside; printed
                 front face down
     lens_box    closes the sides of the metal CS lens holder round the sensor
-    cap_shutter, cap_play, plunger (x2)
+    grip        front grip at the right, with the shutter button in its top
+    plunger (x2)
 """
 import math
 import os
@@ -136,6 +137,7 @@ M2_PILOT = 0.8          # radius, for the bracket's M2 self-tapping screws
 BATT = (34.0, 50.0, 10.0)
 BATT_BOX = (57.0, 92.0, 4.0, 56.0)     # x0 x1 y0 y1 inside the ribs
 RIB_T, RIB_H = 1.2, 5.0
+BATT_PADS = 2.4         # it sits on pads, clear of the grip's screw heads
 
 # Corner blocks on the cover: each presses one of the board's standoffs (with
 # a pin into its thread) and holds an insert for an M3 screw through the wall.
@@ -157,7 +159,7 @@ USB_W, USB_H = 12.5, 7.0                                # room for a cable's ove
 
 # Thumbwheel (rotary encoder at the top edge, x 72-86, back of the board)
 WHEEL_SLOT = (73.5, 84.6, 4.0)          # x0 x1, from d; open to the front for assembly
-THUMB_RECESS = (70.0, 85.0, 9.5, 1.2)   # x0 x1, to d, depth below the top
+THUMB_RECESS = (68.0, 90.0, 9.5, 1.2)   # x0 x1, to d, depth below the top
 
 # The board's side buttons (BOOT, PWR), pushed through plungers in the bottom
 SIDE_BUTTONS = [73.95, 83.95]
@@ -165,21 +167,22 @@ SIDE_BUTTON_D = d_of(-2.3)
 PLUNGER_R, PLUNGER_HEAD_R, PLUNGER_HEAD_T = 1.5, 2.5, 0.8
 PLUNGER_OUT = 1.0       # stands proud of the bottom when released
 
-# Button hump on top of the tub, at the right. It is hollow and open at the
-# front: the caps and then two 6x6 mm tact switches (the shutter a two-stage
-# one) slide in from the front and sit on the top wall, and the cover closes
-# it. Their wires go down through a hole near the front.
-SW_BODY, SW_H, SW_POCKET = 3.5, 5.0, 6.4    # body height, actuator top, locating recess
-SW_RECESS = 0.6
-CAP_FLANGE_T, CEILING = 1.0, 2.0
-HUMP_X0 = 85.0
-HUMP_TOP = OUT[3] + SW_H + CAP_FLANGE_T + CEILING
-CHAMBER = (86.3, 100.7, 2.8)            # x0 x1, from d (open to the front)
-SWITCHES = {   # name: x, d, stem radius, flange radius, stands proud
-    "shutter": (95.5, 16.8, 4.0, 5.0, 2.5),
-    "play": (90.5, 7.0, 3.0, 4.0, 1.5),
-}
-WIRE_HOLE = (87.0, 90.0, 17.0, 20.0)    # x0 x1 d0 d1, chamber floor to the cavity
+
+# Front grip at the right, a separate part on the cover's front face, with
+# the shutter in its top: a 12 mm metal pushbutton (M12 x 0.75, 24.5 mm
+# behind its flange, one NO contact, LED), whose body is also the touch
+# sensor for the half press. A hex nut sits in a slot from the grip's back
+# face; the button threads into it from above. Its wires run down a bore and
+# through a hole in the cover into the cavity, beside the battery.
+GRIP = (75.9, OUT[1], 20.0)             # x0 x1 depth
+GRIP_ROUND = 6.0                        # front edges
+BTN_HOLE_R = 6.15                       # M12 thread
+BTN_BODY_R = 6.6                        # bore for the switch body
+BTN_LEN = 31.0                          # flange to the end of the soldered wires
+GRIP_TOP_T = 3.0                        # the panel the button clamps
+NUT_FLATS, NUT_T = 13.7, 3.2            # M12 x 0.75 nut, plus a ring terminal for the touch wire
+GRIP_SCREWS = [(79.0, 8.0), (79.0, 52.0), (96.5, 12.0)]   # M3 from inside the cover into inserts
+GRIP_WIRES = (94.5, 98.0, 21.0, 29.0)   # x0 x1 y0 y1: hole in the cover
 HOLE_CLR = 0.2          # radial, caps and plungers in their bores
 
 # ============== Helpers ==============
@@ -230,14 +233,8 @@ def teardrop(axis, a, b, r, t0, t1, up):
 
 
 def outline(x0, x1, y0, y1, d0, d1):
-    """The body's outline seen from behind, hump included, over d0..d1."""
-    main = rbox(x0, x1, y0, y1, d0, d1, R_OUT)
-    hump = box(HUMP_X0, x1, y1 - R_OUT, HUMP_TOP, d0, d1)
-    rounds = [e for e in hump.Edges
-              if abs(e.Vertexes[0].Point.z - e.Vertexes[1].Point.z) > 1e-6
-              and abs(e.BoundBox.YMin - HUMP_TOP) < 1e-6]
-    hump = hump.makeFillet(3.0, rounds)
-    return main.fuse(hump).removeSplitter()
+    """The body's outline seen from behind, over d0..d1."""
+    return rbox(x0, x1, y0, y1, d0, d1, R_OUT)
 
 
 def chamfer_edges_at(shape, z, size):
@@ -309,16 +306,6 @@ def make_tub():
     cuts.append(box(WHEEL_SLOT[0], WHEEL_SLOT[1], CAV[3] - 0.5, OUT[3] + 1, WHEEL_SLOT[2], D_TUB + 1))
     cuts.append(box(THUMB_RECESS[0], THUMB_RECESS[1], OUT[3] - THUMB_RECESS[3], OUT[3] + 1, -1, THUMB_RECESS[2]))
 
-    # Button hump: chamber open to the front, locating recesses for the
-    # switches, bores for the cap stems, and the wire hole
-    y_ceiling = OUT[3] + SW_H + CAP_FLANGE_T
-    cuts.append(box(CHAMBER[0], CHAMBER[1], OUT[3], y_ceiling, CHAMBER[2], D_TUB + 1))
-    for name, (x, d, rs, rf, proud) in SWITCHES.items():
-        h = SW_POCKET / 2
-        cuts.append(box(x - h, x + h, OUT[3] - SW_RECESS, OUT[3] + 0.01, d - h, d + h))
-        cuts.append(teardrop("y", x, d, rs + HOLE_CLR, y_ceiling - 0.01, HUMP_TOP + 1, +1))
-    cuts.append(box(WIRE_HOLE[0], WIRE_HOLE[1], CAV[3] - 0.5, OUT[3] + 0.01, WIRE_HOLE[2], WIRE_HOLE[3]))
-
     return outer.cut(fuse(cuts)).removeSplitter()
 
 
@@ -369,6 +356,9 @@ def make_cover():
                box(bx1, bx1 + RIB_T, by0 + 2, by1 - 2, rd0, D_TUB + 0.01),
                box(bx0 + 4, bx1 - 4, by0 - RIB_T, by0, rd0, D_TUB + 0.01),
                box(bx0 + 4, bx1 - 4, by1, by1 + RIB_T, rd0, D_TUB + 0.01)]
+    for px in (bx0 + 2.5, bx1 - 2.5):
+        for py in (by0 + 2.5, by1 - 2.5):
+            inside.append(box(px - 2, px + 2, py - 2, py + 2, D_TUB - BATT_PADS, D_TUB + 0.01))
 
     # Everything that goes inside the tub keeps the lip's gap from its walls,
     # round its inner corners too.
@@ -409,18 +399,25 @@ def make_cover():
             cuts.append(cyl_d(x, y, hr, D_TUB - 1, D_FRONT + 1))
             cuts.append(cone_d(x, y, cr + 0.1, hr, D_TUB - 0.01, D_TUB + cr - hr + 0.1))
             cuts.append(cyl_d(x, y, cr + 0.5, D_TUB - RIB_H - 1, D_TUB - 0.01))
-    # Logo, engraved in the front face; reads correctly from the front. It
-    # starts 3 mm in from the body's edge (the left, seen from the front) and
-    # shrinks if it would reach the lens box's groove.
-    x_start = OUT[1] - 3.0
-    x_limit = ax + BOX_HALF + 0.2 + 2.0
+    # Grip: M3 screws from inside (the lip makes way for the head beside the
+    # wall), and the hole its wires come through
+    for (x, y) in GRIP_SCREWS:
+        cuts.append(cyl_d(x, y, M3_CLEAR, D_TUB - 1, D_FRONT + 1))
+        cuts.append(cyl_d(x, y, 3.2, D_TUB - LIP_H - 0.5, D_TUB - 0.01))
+    gx0, gx1, gy0, gy1 = GRIP_WIRES
+    cuts.append(box(gx0, gx1, gy0, gy1, D_TUB - 1, D_FRONT + 1))
+    # Logo, engraved in the front face; reads correctly from the front:
+    # "Canon't" above the lens box, "EOS 128D" below it, as wide as the box
+    # at most.
+    g = BOX_HALF + 0.2
     try:
-        for (txt, size, y) in (("Canon't", 7.0, 51.0), ("EOS 128D", 3.6, 44.5)):
+        for (txt, size, y) in (("Canon't", 6.5, ay + g + 1.4), ("EOS 128D", 3.6, OUT[2] + 4.4)):
             w = text_solid(txt, size, 0.6).BoundBox.XLength
-            size *= min(1.0, (x_start - x_limit) / w)
+            size *= min(1.0, 2 * g / w)
             t = text_solid(txt, size, 0.6)
             t.rotate(V(0, 0, 0), V(0, 1, 0), 180)     # mirror into the front view
-            t.translate(V(x_start - t.BoundBox.XMax, y, -D_FRONT + 0.59))
+            bb = t.BoundBox
+            t.translate(V(ax - (bb.XMin + bb.XMax) / 2, y, -D_FRONT + 0.59))
             cuts.append(t)
     except Exception as e:     # no font: no logo
         print("logo skipped:", e)
@@ -463,19 +460,43 @@ def make_lens_box():
     return box_.cut(fuse(cuts)).removeSplitter()
 
 
+# ============== Grip ==============
+
+GRIP_X = (GRIP[0] + GRIP[1]) / 2
+GRIP_D = D_FRONT + GRIP[2] / 2
+
+
+def make_grip():
+    x0, x1, depth = GRIP
+    d0, d1 = D_FRONT, D_FRONT + depth
+    g = rbox(x0, x1, OUT[2], OUT[3], d0, d1, R_OUT)
+    front = [f for f in g.Faces if abs(f.BoundBox.ZMin + d1) < 1e-6 and abs(f.BoundBox.ZMax + d1) < 1e-6]
+    g = g.makeFillet(GRIP_ROUND, front[0].OuterWire.Edges)
+    x, d = GRIP_X, GRIP_D
+    top = OUT[3]
+    y_nut = top - GRIP_TOP_T
+    # (printed back face down: the roofs of these horizontal holes point to the front)
+    cuts = [teardrop("y", x, d, BTN_HOLE_R, y_nut - 0.01, top + 1, +1),             # through the top wall
+            teardrop("y", x, d, BTN_BODY_R, top - BTN_LEN, y_nut - NUT_T + 0.01, +1)]  # switch body
+    # Nut slot from the back face: flats facing front and back, so it can't turn
+    r = NUT_FLATS / 2 / math.cos(math.radians(30)) + 0.15
+    a = NUT_FLATS / 2 + 0.15
+    # Flats at d +- a, corners along X; the half toward the back face opens
+    # into a slot the nut drops in through.
+    hexa = [V(x + r, y_nut, -d), V(x + r / 2, y_nut, -(d + a)), V(x - r / 2, y_nut, -(d + a)),
+            V(x - r, y_nut, -d), V(x - r / 2, y_nut, -(d - a)), V(x + r / 2, y_nut, -(d - a))]
+    cuts.append(Part.Face(Part.makePolygon(hexa + [hexa[0]])).extrude(V(0, -NUT_T, 0)))
+    cuts.append(box(x - r, x + r, y_nut - NUT_T, y_nut, d0 - 1, d))
+    # Wire channel from the bore's bottom to the cover's hole
+    gx0, gx1, gy0, gy1 = GRIP_WIRES
+    cuts.append(box(x - 4, gx1, gy0, top - BTN_LEN + 2, d0 - 1, d))
+    # Inserts for the M3 screws from inside the cover
+    for (sx, sy) in GRIP_SCREWS:
+        cuts.append(cyl_d(sx, sy, INSERT_D / 2, d0 - 1, d0 + INSERT_L + 1))
+    return g.cut(fuse(cuts)).removeSplitter()
+
+
 # ============== Small parts ==============
-
-def make_cap(name):
-    x, d, rs, rf, proud = SWITCHES[name]
-    y0 = OUT[3] + SW_H
-    flange = Part.makeCylinder(rf, CAP_FLANGE_T, V(x, y0, -d), V(0, 1, 0))
-    top = HUMP_TOP + proud
-    stem = Part.makeCylinder(rs, top - y0 - CAP_FLANGE_T, V(x, y0 + CAP_FLANGE_T, -d), V(0, 1, 0))
-    cap = flange.fuse(stem).removeSplitter()
-    edges = [e for e in cap.Edges if e.Curve.TypeId == "Part::GeomCircle"
-             and abs(e.BoundBox.YMin - top) < 1e-6]
-    return cap.makeChamfer(0.6, edges)
-
 
 def make_plunger(x):
     y_head = -0.69 - 0.45          # head top, under the button's actuator
@@ -533,7 +554,19 @@ def battery():
     bx0, bx1, by0, by1 = BATT_BOX
     cx, cy = (bx0 + bx1) / 2, (by0 + by1) / 2
     w, h, t = BATT
-    return box(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, D_TUB - t, D_TUB)
+    return box(cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2, D_TUB - BATT_PADS - t, D_TUB - BATT_PADS)
+
+
+def button():
+    """The 12 mm pushbutton, roughly: flange, thread, switch body, wires."""
+    x, d = GRIP_X, GRIP_D
+    top = OUT[3]
+    flange = Part.makeCylinder(7.0, 1.3, V(x, top, -d), V(0, 1, 0))
+    thread = Part.makeCylinder(6.0, 11.5, V(x, top - 11.5, -d), V(0, 1, 0))
+    body = Part.makeCylinder(6.0, BTN_LEN - 11.5, V(x, top - BTN_LEN, -d), V(0, 1, 0))
+    nut_y = top - GRIP_TOP_T - NUT_T + 0.3
+    nut = Part.makeCylinder(NUT_FLATS / 2, NUT_T - 0.6, V(x, nut_y, -d), V(0, 1, 0))
+    return fuse([flange, thread, body, nut])
 
 
 # ============== Build, check, export ==============
@@ -576,13 +609,13 @@ def main():
     if not 0.2 <= EAR_POCKET <= COVER_T - 0.6:
         print(f"WARNING: ear pockets {EAR_POCKET:.2f} mm deep; the cover is {COVER_T} mm", flush=True)
     parts = {"tub": tub, "cover": cover, "lens_box": make_lens_box(),
-             "cap_shutter": make_cap("shutter"), "cap_play": make_cap("play"),
+             "grip": make_grip(),
              "plunger_1": make_plunger(SIDE_BUTTONS[0]), "plunger_2": make_plunger(SIDE_BUTTONS[1])}
     for n, p in parts.items():
         print(f"{n:12s} valid={p.isValid()} solids={len(p.Solids)} volume={p.Volume / 1000:.1f} cm3", flush=True)
 
     refs = {"epaper": load_epaper(), "carrier": load_carrier(), "bracket": load_bracket(), "battery": battery(),
-            "holder": holder()}
+            "holder": holder(), "button": button()}
     bad = check(parts, refs)
     print("collisions:", "none" if not bad else "", flush=True)
     for a, b, v in bad:
@@ -593,8 +626,7 @@ def main():
     export_stl(tub, os.path.join(HERE, "stl", "tub.stl"), [(Y, 180)])              # back face down
     export_stl(cover, os.path.join(HERE, "stl", "cover.stl"))                       # front face down
     export_stl(parts["lens_box"], os.path.join(HERE, "stl", "lens_box.stl"))        # top wall down
-    export_stl(parts["cap_shutter"], os.path.join(HERE, "stl", "cap_shutter.stl"), [(X, 90)])
-    export_stl(parts["cap_play"], os.path.join(HERE, "stl", "cap_play.stl"), [(X, 90)])
+    export_stl(parts["grip"], os.path.join(HERE, "stl", "grip.stl"), [(Y, 180)])     # back face down
     export_stl(parts["plunger_1"], os.path.join(HERE, "stl", "plunger.stl"), [(X, -90)])
 
     doc = App.newDocument("eos128d_body")
