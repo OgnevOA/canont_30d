@@ -104,12 +104,27 @@ EAR_X = 15.0            # ear holes, either side of the axis
 EAR_POCKET = D_FRONT - (BRACKET_FRONT_D - BRACKET_DEPTH)   # 0.93: ears sit this deep in the front face
 SENSOR_OPENING = (25.4, 23.2)           # the eyeball board's back and cable go through
 SENSOR_BACK = 6.6       # sensor board, parts and plug: depth behind the bracket's front face
+BRACKET_WINDOW = (18.5, 11.25)
+BOARD_SCREWS = [(3.52, 8.75), (-3.48, -8.75)]   # the bracket's sensor-board screws (seen from behind)
+# Behind the sensor: a closed cup on the cover's inner face, so light inside
+# the body can't reach the eyeball board's back (FR4 lets light through) or
+# creep round its edges. It reaches back to just over the carrier's low
+# parts, leaving room for the cable to turn at the eyeball board's
+# side-entry plug. The cable leaves through a hole in the side facing J1
+# (taped over after assembly).
+CUP_WALL, CUP_FLOOR = 1.2, 1.0
+CUP_D = CARRIER_FRONT_D + 1.5 + CUP_FLOOR     # floor's front face; carrier parts there are under 1 mm
+CABLE_HOLE = (26.5, 43.5, 15.5, 21.0)          # x0 x1 d0 d1, in the cup's top wall
 
 # Lens box: closes the sides between the holder's legs
 BOX_WALL, BOX_TOP = 1.6, 1.0
 BOX_HALF = HOLDER_HOLE + HOLDER_LEG_R + 0.3 + BOX_WALL     # 23.15
 BOX_H = HOLDER_LEG_H - HOLDER_PLATE_T                       # up to the holder's plate
-BOX_HOLE_R = 13.5       # light, and the lens's rear end
+BOX_GROOVE = 0.8        # its walls stand in a groove in the cover: a light labyrinth
+BOX_APERTURE = (11.0, 7.0)          # light hole in its top wall, widening 45 degrees to the lens
+# A ridge under the top wall, round the bracket's window, down to just above
+# the bracket's front face: the die sees only the light through the aperture.
+COLLAR_W, COLLAR_GAP = 1.0, 0.15
 M2_CSK = (1.1, 2.0)     # M2 countersunk from inside: hole and head radius
 
 # Heat-set inserts and screws
@@ -341,6 +356,9 @@ def make_cover():
 
     # Bosses behind the bracket's ears, for the M2 screws' length
     ax, ay = AXIS
+    ow, oh = SENSOR_OPENING
+    w, h = ow / 2 + CUP_WALL, oh / 2 + CUP_WALL
+    inside.append(rbox(ax - w, ax + w, ay - h, ay + h, CUP_D - CUP_FLOOR, D_TUB + 0.01, 1.0 + CUP_WALL))
     for s in (-1, 1):
         inside.append(cyl_d(ax + s * EAR_X, ay, 2.5, D_TUB - 3.5, D_TUB + 0.01))
 
@@ -371,7 +389,13 @@ def make_cover():
     # Sensor: opening for the eyeball board's back, pockets for the bracket's
     # ears, M2 pilots behind them
     ow, oh = SENSOR_OPENING
-    cuts.append(rbox(ax - ow / 2, ax + ow / 2, ay - oh / 2, ay + oh / 2, D_TUB - 1, D_FRONT + 1, 1.0))
+    cuts.append(rbox(ax - ow / 2, ax + ow / 2, ay - oh / 2, ay + oh / 2, CUP_D, D_FRONT + 1, 1.0))
+    hx0, hx1, hd0, hd1 = CABLE_HOLE
+    cuts.append(box(hx0, hx1, ay + oh / 2 - 0.5, ay + oh / 2 + CUP_WALL + 0.5, hd0, hd1))
+    # Groove for the lens box's walls
+    go, gi = BOX_HALF + 0.2, BOX_HALF - BOX_WALL - 0.2
+    cuts.append(rbox(ax - go, ax + go, ay - go, ay + go, D_FRONT - BOX_GROOVE, D_FRONT + 1, 2.2)
+                .cut(rbox(ax - gi, ax + gi, ay - gi, ay + gi, D_FRONT - BOX_GROOVE - 1, D_FRONT + 2, 0.6)))
     for s in (-1, 1):
         x0, x1 = sorted((ax + s * 11.0, ax + s * 17.4))
         cuts.append(box(x0, x1, ay - 2.3, ay + 2.3, D_FRONT - EAR_POCKET, D_FRONT + 1))
@@ -385,12 +409,18 @@ def make_cover():
             cuts.append(cyl_d(x, y, hr, D_TUB - 1, D_FRONT + 1))
             cuts.append(cone_d(x, y, cr + 0.1, hr, D_TUB - 0.01, D_TUB + cr - hr + 0.1))
             cuts.append(cyl_d(x, y, cr + 0.5, D_TUB - RIB_H - 1, D_TUB - 0.01))
-    # Logo, engraved in the front face; reads correctly from the front
+    # Logo, engraved in the front face; reads correctly from the front. It
+    # starts 3 mm in from the body's edge (the left, seen from the front) and
+    # shrinks if it would reach the lens box's groove.
+    x_start = OUT[1] - 3.0
+    x_limit = ax + BOX_HALF + 0.2 + 2.0
     try:
-        for (txt, size, x_right, y) in (("Canon't", 7.0, 97.0, 51.0), ("EOS 128D", 3.6, 97.0, 44.5)):
+        for (txt, size, y) in (("Canon't", 7.0, 51.0), ("EOS 128D", 3.6, 44.5)):
+            w = text_solid(txt, size, 0.6).BoundBox.XLength
+            size *= min(1.0, (x_start - x_limit) / w)
             t = text_solid(txt, size, 0.6)
             t.rotate(V(0, 0, 0), V(0, 1, 0), 180)     # mirror into the front view
-            t.translate(V(x_right, y, -D_FRONT + 0.59))
+            t.translate(V(x_start - t.BoundBox.XMax, y, -D_FRONT + 0.59))
             cuts.append(t)
     except Exception as e:     # no font: no logo
         print("logo skipped:", e)
@@ -402,18 +432,35 @@ def make_cover():
 
 def make_lens_box():
     """Square box between the cover and the holder's plate, round the sensor:
-    top wall with the light hole, the holder's legs through its corners."""
+    the holder's legs through its corners, its walls in the cover's groove,
+    a small aperture over the die and a ridge sealing it to the bracket."""
     ax, ay = AXIS
     h = BOX_HALF
     d_top = D_FRONT + BOX_H
-    outer = rbox(ax - h, ax + h, ay - h, ay + h, D_FRONT, d_top, 2.0)
+    d_ceiling = d_top - BOX_TOP
+    outer = rbox(ax - h, ax + h, ay - h, ay + h, D_FRONT - BOX_GROOVE, d_top, 2.0)
     hi = h - BOX_WALL
-    inner = rbox(ax - hi, ax + hi, ay - hi, ay + hi, D_FRONT - 1, d_top - BOX_TOP, 0.8)
-    cuts = [inner, cyl_d(ax, ay, BOX_HOLE_R, D_FRONT, d_top + 1)]
+    box_ = outer.cut(rbox(ax - hi, ax + hi, ay - hi, ay + hi, D_FRONT - BOX_GROOVE - 1, d_ceiling, 0.8))
+    # Ridge round the bracket's window
+    wx, wy = BRACKET_WINDOW[0] / 2 + 0.2, BRACKET_WINDOW[1] / 2 + 0.2
+    d_ridge = BRACKET_FRONT_D + COLLAR_GAP
+    if d_ridge < d_ceiling - 0.05:
+        c = COLLAR_W
+        box_ = box_.fuse(box(ax - wx - c, ax + wx + c, ay - wy - c, ay + wy + c, d_ridge, d_ceiling + 0.01)
+                         .cut(box(ax - wx, ax + wx, ay - wy, ay + wy, d_ridge - 1, d_ceiling + 1)))
+    else:
+        print(f"WARNING: no room for the light ridge (bracket front {BRACKET_FRONT_D:.2f}, box ceiling {d_ceiling:.2f})")
+    aw, ah = BOX_APERTURE
+    rect = lambda w, h_, d: Part.makePolygon([V(ax - w, ay - h_, -d), V(ax + w, ay - h_, -d), V(ax + w, ay + h_, -d),
+                                              V(ax - w, ay + h_, -d), V(ax - w, ay - h_, -d)])
+    cuts = [Part.makeLoft([rect(aw / 2, ah / 2, d_ceiling - 0.01),
+                           rect(aw / 2 + BOX_TOP + 0.02, ah / 2 + BOX_TOP + 0.02, d_top + 0.01)], True)]
+    for (u, v) in BOARD_SCREWS:      # room for the screw tips, blind
+        cuts.append(cyl_d(ax + u, ay + v, 1.3, d_ceiling - 1, d_ceiling + 0.6))
     for sx in (-1, 1):
         for sy in (-1, 1):
-            cuts.append(cyl_d(ax + sx * HOLDER_HOLE, ay + sy * HOLDER_HOLE, HOLDER_LEG_R + 0.3, D_FRONT, d_top + 1))
-    return outer.cut(fuse(cuts)).removeSplitter()
+            cuts.append(cyl_d(ax + sx * HOLDER_HOLE, ay + sy * HOLDER_HOLE, HOLDER_LEG_R + 0.3, D_FRONT - 2, d_top + 1))
+    return box_.cut(fuse(cuts)).removeSplitter()
 
 
 # ============== Small parts ==============

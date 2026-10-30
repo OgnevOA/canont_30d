@@ -103,8 +103,8 @@ explode = {"tub": (0, 0, 0), "epaper": (0, 0, -25), "carrier": (0, 0, -55), "bat
            "lens_box": (0, 0, -120), "holder": (0, 0, -145), "plunger_1": (0, -12, 0), "plunger_2": (0, -12, 0)}
 views["render_exploded.png"] = render(PRINTED + INSIDE + ["holder"], 55, 18, explode, size=(1600, 1000),
                                       title="Exploded: tub, e-paper board, carrier + battery, cover, sensor bracket, lens box, CS holder")
-views["render_inside.png"] = render(["cover", "carrier", "bracket", "battery", "lens_box", "holder"], 160, 25,
-                                    title="Inside the cover: carrier, battery, the sensor's back through its opening")
+views["render_inside.png"] = render(["cover", "battery", "lens_box", "holder"], 160, 25,
+                                    title="Inside the cover, carrier left out: the cup behind the sensor, its cable hole facing J1")
 for name, im in views.items():
     im.save(os.path.join(HERE, name))
     print("saved", name, flush=True)
