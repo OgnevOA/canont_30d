@@ -1,0 +1,31 @@
+Ref,Qty,Value,Part number,Footprint,Notes
+U3,1,Seeed XIAO RP2040,102010428 (Seeed),castellated module,"Soldered flat by its edge pads, USB-C at the board edge; its six underside pads stay unsoldered"
+U1,1,TPS60150DRVR,"TPS60150DRVR (TI), LCSC C182429",WSON-6 2x2 mm,"3.3 V to 5 V charge pump, always on (ENA tied to VIN); exposed pad to GND"
+"C1,C3",2,4.7uF,"X5R, 10 V",0603,"Charge pump input and output (TI: 2.2 uF minimum on the output)"
+C2,1,1uF,"X5R, 10 V",0603,"Charge pump flying capacitor (TI's minimum for 140 mA)"
+FB1,1,0R,"0R, or a ferrite bead",0603,"Sensor supply filter; start with 0R"
+C4,1,10uF,"X5R, 10 V",0603,Sensor supply at J1
+C5,1,100nF,"X7R, 16 V+",0603,Sensor supply at J1
+D1,1,B5819W,"B5819W, or any 1 A 40 V Schottky",SOD-123,"5 V to the XIAO's 5V pin; stops the XIAO's USB power reaching the carrier"
+D2,1,BAT54S,"BAT54S (Nexperia, or any)",SOT-23,"ADC clamp, series pair: pin 1 anode, pin 2 cathode, pin 3 common. Not BAT54/A/C"
+"R1,R2,R3,R4,R5",5,33R,any,0603,"Series resistors on XCK, SIN, LOAD, START, XRST"
+"R6,R7",2,1k,any,0603,"UART link, against back-powering an unpowered board"
+R8,1,10k,any,0603,READ divider (top)
+R9,1,15k,any,0603,READ divider (bottom)
+R10,1,100R,any,0603,VOUT series resistor
+R12,1,0R,any,0603,"VOUT path select: direct (fitted)"
+R11,1,not fitted,any,0603,"VOUT divider bottom: fit (and resize R10) only if V and O can't place VOUT under 3.3 V"
+R13,1,not fitted (0R),any,0603,"VOUT path select: buffer. Fit instead of R12, together with U2 and C7"
+U2,1,not fitted (TLV9061IDBVR),"TLV9061IDBVR (TI), LCSC C398358",SOT-23-5,Optional 10 MHz unity-gain VOUT buffer
+C7,1,not fitted (100nF),"X7R, 16 V+",0603,U2 decoupling
+C6,1,not fitted (100pF),C0G,0603,Optional filter on the ADC input
+"R14,R16",2,10k,any,0603,"Button ladder: pull-up (R14), FULL (R16)"
+R15,1,47k,any,0603,Button ladder: HALF
+R17,1,22k,any,0603,Button ladder: PLAY
+C8,1,10nF,"X7R, 16 V+",0603,Button ladder filter
+J1,1,JST ZH 9-pin vertical,"B9B-ZR (JST), LCSC C157965",THT,Game Boy Camera sensor cable
+J2,1,JST SH 4-pin side entry,"SM04B-SRSS-TB (JST), LCSC C160404",SMD,Link to the e-paper board
+J3,1,JST SH 5-pin side entry,"SM05B-SRSS-TB (JST), LCSC C136657",SMD,Shutter switch and PLAY button
+J1B,0,1x9 pads 2.54 mm,none,THT,"Sensor fallback: solder the cable here instead of J1. Also the sensor-side test points"
+TP1-TP9,0,test pads,none,1 mm pads,
+H1-H4,0,M2 holes,none,2.2 mm,
