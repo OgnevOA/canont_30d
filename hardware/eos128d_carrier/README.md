@@ -30,23 +30,28 @@ inside the body.
 | VOUT | R10 100R, D2 BAT54S, R12 0R | To the ADC on D0, clamped to the XIAO's 3V3 and GND |
 | VOUT options | U2 TLV9061, C7, R13, R11, C6 | Not fitted. Buffer: fit U2, C7 and R13, remove R12. Divider: fit R11 (and resize R10) if the sensor's V and O registers can't keep VOUT under 3.3 V. C6: filter |
 | Link | R6 R7 1k | UART to the e-paper board, limiting current into a board that is off |
-| Buttons | R14–R17, C8 | One ADC pin (A3) reads HALF, FULL and PLAY through a resistor ladder |
+| Buttons | R14–R17, C8 | One ADC pin (A3) reads HALF, FULL and PLAY through a resistor ladder. The body has no PLAY button (PLAY is a long press of the e-paper board's thumbwheel), so the PLAY input is spare |
+| Shutter touch | R18 10k, R19 1M, D3 (not fitted), R20 0R | The shutter is a metal pushbutton (12 mm, LED, one NO contact). Its body is a touch electrode on D10: touch = half press, push = FULL. D10 times the body's charge through R19; R18 and D3 (fit if static resets the XIAO) take the hits from a finger. R20 feeds its LED (which has its own resistor) from +5V, or dims it |
 
 ### XIAO pins
 
 | D0/A0 | D1 | D2 | D3/A3 | D4 | D5 | D6 (TX) | D7 (RX) | D8 | D9 | D10 |
 |---|---|---|---|---|---|---|---|---|---|---|
-| VOUT_ADC | XCK | SIN | BTN_ADC | START | XRST | to ESP RX | from ESP TX | READ_IN | LOAD | AUX (J3 pin 5) |
+| VOUT_ADC | XCK | SIN | BTN_ADC | START | XRST | to ESP RX | from ESP TX | READ_IN | LOAD | TOUCH (shutter body, J3 pin 1) |
 
 ### Button ladder
 
 10k pull-up from 3V3 to BTN_ADC; 47k to HALF, 10k to FULL, 22k to PLAY.
-Each button shorts its pin to GND, and a full press keeps the half contact
-closed:
+Each button shorts its pin to GND. With the metal shutter, the half press
+is the touch on D10 and HALF stays open:
 
-| none | half | PLAY | half + PLAY | full | full + PLAY |
-|---|---|---|---|---|---|
-| 3.30 V | 2.72 V | 2.27 V | 1.98 V | 1.49 V | 1.19 V |
+| none | PLAY | full | full + PLAY |
+|---|---|---|---|
+| 3.30 V | 2.27 V | 1.65 V | 1.34 V |
+
+HALF still works for a two-stage switch instead, whose full press keeps the
+half contact closed: half 2.72 V, half + PLAY 1.98 V, full 1.49 V,
+full + PLAY 1.19 V.
 
 ## Connectors
 
@@ -65,11 +70,15 @@ board's way:
 |---|---|---|---|
 | 3.3V | TX (GPIO 43) | RX (GPIO 44) | GND |
 
-**J3, buttons** (JST SH 5-pin):
+**J3, buttons** (JST SH 6-pin):
 
-| 1 | 2 | 3 | 4 | 5 |
-|---|---|---|---|---|
-| GND | HALF | FULL | PLAY | AUX |
+| 1 | 2 | 3 | 4 | 5 | 6 |
+|---|---|---|---|---|---|
+| TOUCH (shutter body) | GND | HALF | FULL | PLAY (spare) | LED (+5V through R20) |
+
+Shutter wiring: its body (a ring terminal under the nut, or a wire soldered
+to it) to TOUCH, its two NO terminals to FULL and GND, its LED + to LED and
+− to GND.
 
 Both SH connectors are turned to face the top edge, so their pin 1 is on the
 right; the silkscreen names the pins in board order.

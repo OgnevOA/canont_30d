@@ -23,9 +23,13 @@ C6,1,not fitted (100pF),C0G,0603,Optional filter on the ADC input
 R15,1,47k,any,0603,Button ladder: HALF
 R17,1,22k,any,0603,Button ladder: PLAY
 C8,1,10nF,"X7R, 16 V+",0603,Button ladder filter
+R18,1,10k,any,0603,Shutter touch: series resistor
+R19,1,1M,any,0603,Shutter touch: pull-up the touch timing runs through
+R20,1,0R,"0R, or a resistor to dim",0603,Shutter LED feed from +5V
+D3,1,not fitted (TVS),"5 V TVS diode, low capacitance (10 pF or less)",SOD-323,"Shutter touch: fit if static discharges reset the XIAO"
 J1,1,JST ZH 9-pin vertical,"B9B-ZR (JST), LCSC C157965",THT,Game Boy Camera sensor cable
 J2,1,JST SH 4-pin side entry,"SM04B-SRSS-TB (JST), LCSC C160404",SMD,Link to the e-paper board
-J3,1,JST SH 5-pin side entry,"SM05B-SRSS-TB (JST), LCSC C136657",SMD,Shutter switch and PLAY button
+J3,1,JST SH 6-pin side entry,"SM06B-SRSS-TB (JST), LCSC: check",SMD,"Shutter (touch, push, LED) and PLAY button"
 J1B,0,1x9 pads 2.54 mm,none,THT,"Sensor fallback: solder the cable here instead of J1. Also the sensor-side test points"
 TP1-TP9,0,test pads,none,1 mm pads,
 H1-H4,0,M2 holes,none,2.2 mm,

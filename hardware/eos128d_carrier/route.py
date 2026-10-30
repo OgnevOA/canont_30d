@@ -41,7 +41,7 @@ NETS = [("CP_P", 0.3), ("CP_N", 0.3), ("+5V", 0.3), ("3V3_HOST", 0.3), ("XIAO_5V
         ("XCK_M", 0.25), ("SIN_M", 0.25), ("LOAD_M", 0.25), ("START_M", 0.25),
         ("XRST_M", 0.25), ("ESP_TX", 0.25), ("ESP_RX", 0.25), ("XIAO_TX", 0.25),
         ("XIAO_RX", 0.25), ("SW_HALF", 0.25), ("SW_FULL", 0.25), ("SW_PLAY", 0.25),
-        ("AUX", 0.25), ("BTN_ADC", 0.25), ("GND", 0.3)]
+        ("TOUCH", 0.25), ("TOUCH_EXT", 0.25), ("LED_5V", 0.3), ("BTN_ADC", 0.25), ("GND", 0.3)]
 
 LAYERS = [pcbnew.F_Cu, pcbnew.B_Cu]
 

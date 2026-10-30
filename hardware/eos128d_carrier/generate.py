@@ -74,7 +74,7 @@ J1_PINS = {1: "+5V_SENS", 2: "START", 3: "SIN", 4: "LOAD", 5: "XRST", 6: "XCK", 
 
 # XIAO pin map (v0.1): pad number -> net
 XIAO = {1: "VOUT_ADC", 2: "XCK_M", 3: "SIN_M", 4: "BTN_ADC", 5: "START_M", 6: "XRST_M",
-        7: "XIAO_TX", 8: "XIAO_RX", 9: "READ_IN", 10: "LOAD_M", 11: "AUX", 12: "3V3_X",
+        7: "XIAO_TX", 8: "XIAO_RX", 9: "READ_IN", 10: "LOAD_M", 11: "TOUCH", 12: "3V3_X",
         13: "GND", 14: "XIAO_5V"}
 
 # 33R series resistors near the XIAO: (ref, XIAO side, cable side, x, y)
@@ -227,8 +227,8 @@ J1B = footprint("Connector_PinHeader_2.54mm", "PinHeader_1x09_P2.54mm_Vertical",
 # Link to the e-paper board and the buttons, openings facing the top edge
 J2 = footprint("Connector_JST", "JST_SH_SM04B-SRSS-TB_1x04-1MP_P1.00mm_Horizontal", "J2",
                "Link (JST SH 4P)", 26.0, H - 3.5, rot=180)
-J3 = footprint("Connector_JST", "JST_SH_SM05B-SRSS-TB_1x05-1MP_P1.00mm_Horizontal", "J3",
-               "Buttons (JST SH 5P)", 40.0, H - 3.5, rot=180)
+J3 = footprint("Connector_JST", "JST_SH_SM06B-SRSS-TB_1x06-1MP_P1.00mm_Horizontal", "J3",
+               "Buttons (JST SH 6P)", 40.0, H - 3.5, rot=180)
 
 # 1. Power: TPS60150 charge pump, 3.3 V from the e-paper board to 5 V
 U1 = footprint("Package_SON", "WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm_ThermalVias", "U1", "TPS60150DRVR",
@@ -276,6 +276,17 @@ R16 = resistor("R16", "10k", 40.8, 34.5)
 R17 = resistor("R17", "22k", 39.0, 34.5)
 C8 = capacitor("C8", "10n", 46.0, 29.0)
 
+# 6. Shutter: a metal pushbutton whose body is a touch electrode (touch =
+# half press). D10 times the body's charge through a 1M pull-up; the series
+# resistor and the TVS (fit if static discharges reset the XIAO) take the
+# hits from a finger. Its LED has its own resistor and runs from +5V; R20
+# dims it if it's too bright.
+R18 = resistor("R18", "10k", 49.6, 29.0, rot=270)
+R19 = resistor("R19", "1M", 49.6, 25.4)
+D3 = footprint("Diode_SMD", "D_SOD-323", "D3", "TVS 5V, low C", 47.6, 36.6, rot=90)
+not_fitted(D3)
+R20 = resistor("R20", "0R", 31.2, 27.2, rot=270)
+
 series = {}
 for ref, mcu, cable, x, y in SERIES:
     series[ref] = resistor(ref, "33R", x, y)
@@ -304,7 +315,7 @@ connect("ESP_TX", pad(J2, 2), pad(R6, 1))
 connect("XIAO_RX", pad(R6, 2))
 connect("ESP_RX", pad(J2, 3), pad(R7, 2))
 connect("XIAO_TX", pad(R7, 1))
-connect("+5V", pad(U1, 3), pad(C3, 1), pad(FB1, 1), pad(D1, 2))
+connect("+5V", pad(U1, 3), pad(C3, 1), pad(FB1, 1), pad(D1, 2), pad(R20, 1))
 connect("CP_P", pad(U1, 4), pad(C2, 1))
 connect("CP_N", pad(U1, 5), pad(C2, 2))
 connect("+5V_SENS", pad(FB1, 2), pad(C4, 1), pad(C5, 1))
@@ -315,15 +326,17 @@ connect("VOUT", pad(R10, 1))
 connect("VOUT_F", pad(R10, 2), pad(D2, 3), pad(U2, 3), pad(R11, 1), pad(R12, 1))
 connect("VOUT_ADC", pad(R12, 2), pad(R13, 2), pad(C6, 1))
 connect("BUF_OUT", pad(U2, 1), pad(U2, 4), pad(R13, 1))
-connect("3V3_X", pad(D2, 2), pad(U2, 5), pad(C7, 1), pad(R14, 1))
+connect("3V3_X", pad(D2, 2), pad(U2, 5), pad(C7, 1), pad(R14, 1), pad(R19, 1))
 connect("BTN_ADC", pad(R14, 2), pad(R15, 1), pad(R16, 1), pad(R17, 1), pad(C8, 1))
-connect("SW_HALF", pad(R15, 2), pad(J3, 2))
-connect("SW_FULL", pad(R16, 2), pad(J3, 3))
-connect("SW_PLAY", pad(R17, 2), pad(J3, 4))
-connect("AUX", pad(J3, 5))
+connect("SW_HALF", pad(R15, 2), pad(J3, 3))
+connect("SW_FULL", pad(R16, 2), pad(J3, 4))
+connect("SW_PLAY", pad(R17, 2), pad(J3, 5))
+connect("TOUCH", pad(R18, 2), pad(R19, 2))
+connect("TOUCH_EXT", pad(J3, 1), pad(R18, 1), pad(D3, 1))
+connect("LED_5V", pad(J3, 6), pad(R20, 2))
 connect("GND", pad(U1, 1), pad(C1, 2), pad(C3, 2), pad(C4, 2), pad(C5, 2),
         pad(C6, 2), pad(C7, 2), pad(C8, 2), pad(D2, 1), pad(U2, 2), pad(R9, 2), pad(R11, 2),
-        pad(J2, 4), pad(J3, 1))
+        pad(J2, 4), pad(J3, 2), pad(D3, 2))
 
 # ============== Silkscreen ==============
 
@@ -373,15 +386,15 @@ for number, text in J1_PINS.items():
 # names). Both connectors are turned round, so pin 1 is on the right.
 label("LINK", 20.6, H - 3.5, 0.8, justify="right")
 label("GND RX TX 3V3", 26.0, H - 7.1, 0.8)
-label("BUTTONS", 44.7, 38.4, 0.8, justify="left")
-label("AUX PLAY FULL HALF GND", 40.0, H - 7.1, 0.8)
+label("BUTTONS", 51.4, 38.6, 0.8, justify="right")
+label("LED PLAY FULL HALF GND TCH", 41.6, H - 7.1, 0.8)
 
 label("XIAO RP2040", 10.5, 25.0, 1.0)
 label("<- USB", 4.5, 33.0, 0.8)
 
 label("Canon't EOS 128D", 31.0, 17.4, 1.0)
 label("carrier v0.1", 31.0, 15.8, 0.8)
-label("NF: R11 R13 C6 C7 U2", 31.0, 14.4, 0.8)
+label("NF: R11 R13 C6 C7 U2 D3", 31.0, 14.4, 0.8)
 
 pcbnew.SaveBoard(OUT, board)
 print("saved", OUT, flush=True)
