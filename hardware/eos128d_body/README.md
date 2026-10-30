@@ -29,15 +29,15 @@ All for PLA or PETG, without supports, in the orientation the STLs are saved
 in. Nothing overhangs more than 45 degrees, apart from the round corners of
 the side openings (5 mm² in all). The rest are bridges: short ones over the
 tops of the side openings, the flattened tips of the horizontal holes and the
-engraved logo, and one longer one, 23 mm, for the floor of the cup behind the
-sensor on the cover's inside.
+engraved logo, the 6 mm roof of the grip's pocket, and one longer one, 23 mm,
+for the floor of the cup behind the sensor on the cover's inside.
 
 | File | | Prints |
 |---|---|---|
 | `stl/tub.stl` | Back wall with the display window and the four sides | Back face down |
 | `stl/cover.stl` | Front plate, with everything inside mounted on it | Front face down |
 | `stl/lens_box.stl` | Closes the sides of the lens holder round the sensor | Top wall down. Black filament |
-| `stl/grip.stl` | Front grip, with the shutter button in its top | Back face down |
+| `stl/grip.stl` | Front grip, with the shutter button in its top, hollow from the back | Back face down |
 | `stl/plunger.stl` | Push rod for the board's BOOT and PWR side buttons. Print 2 | Head down |
 
 ## Hardware
@@ -45,9 +45,10 @@ sensor on the cover's inside.
 | Qty | Part | Where |
 |---|---|---|
 | 1 | CS lens holder, metal, 15 mm (7 mm legs + 8 mm ring), four M2-tapped legs on a 38 mm square | Front of the cover |
-| 1 | 12 mm metal pushbutton, momentary, LED (5 V, with its own resistor), M12 × 0.75 thread, 24.5 mm behind the flange | Shutter, in the grip. Its body is the touch electrode |
-| 11 | M3 heat-set insert, about 4.6 mm OD, up to 5.7 mm long (4.0 mm holes) | 4 in the cover's corner blocks, 4 in the carrier standoffs, 3 in the grip |
+| 1 | 12 mm metal pushbutton, momentary, LED (5 V, with its own resistor), M12 × 0.75 thread, 24.5 mm behind the flange, with its plug-on wiring connector | Shutter, in the grip. Its body is the touch electrode |
+| 11 | M3 heat-set insert, 4.2 mm OD, up to 5.7 mm long (3.8 mm holes) | 4 in the cover's corner blocks, 4 in the carrier standoffs, 3 in the grip |
 | 3 | M3 × 8 | Grip, from inside the cover |
+| 2 | Dowel pin, 5 mm: 1.75 mm filament, or 2 mm steel | Locate the grip on the cover |
 | 4 | M3 × 8 | Through the side walls into the corner blocks: hold the body together |
 | 4 | M3 × 6 | Carrier onto its standoffs |
 | 4 | M2 × 6 countersunk | Lens holder, from inside the cover into its legs |
@@ -76,12 +77,14 @@ Seen from the back, in depth order:
 | 24 – 44 mm | Grip, at the right (seen from behind), the shutter in its top |
 
 1. Press the inserts in.
-2. Grip: solder the shutter's wires (LED +, LED −, the two NO terminals) and
-   crimp the touch wire's ring terminal. Push the nut and ring terminal into
-   the slot in the grip's back, thread the button into it from the top, and
-   lead the wires out of the channel in the grip's back, through the hole in
-   the cover. Screw the grip on with three M3 × 8 from inside, before the
-   battery: two of the heads sit under it.
+2. Grip: push the button through the hole in the grip's top from outside.
+   From the open back of the grip, put the touch wire's ring terminal and the
+   nut over its thread and tighten the nut by hand (or with pliers), then push
+   the blue connector onto the button's back. Lead the wires down the pocket
+   and through the hole in the cover. Push the two dowel pins into the grip's
+   back (a 5 mm piece of 1.75 mm filament each), set the grip on the cover with
+   the pins in their holes, and screw it on with three M3 × 8 from inside,
+   before the battery: two of the heads sit under it.
 3. Sensor: screw the eyeball board to the bracket, and plug its cable in.
    Black tape over the eyeball board's back stops light through the FR4.
    From the front, feed the cable's free end through the opening and out of
@@ -189,10 +192,14 @@ grip, at the front.
    stiffer cover (PETG, or a thicker `COVER_T`).
 5. **The battery** with its protection board: 103450 cells vary from 50 to 54
    mm long. The ribs leave 52 mm.
-6. **The shutter:** the grip takes its nut as 13.7 mm across the flats (`NUT_FLATS`) and up to 3.2 mm thick with
-   the ring terminal, and 31 mm from its flange to the end of the soldered
-   wires (`BTN_LEN`).
-7. **Inserts:** `INSERT_D` and `INSERT_L` for the ones you have.
+6. **The shutter:** the grip's pocket is 18 mm wide (`POCKET_R`) and about
+   17 mm clear round the button's axis, front to back, for the nut to turn
+   (15.8 mm across its corners). The connector (12.5 mm across, 18 mm long)
+   is modelled as covering the last 6 mm of the button's body, which puts its
+   end about 10 mm above the wire hole in the cover.
+7. **Inserts:** the holes are 3.8 mm for 4.2 mm OD inserts. If an insert
+   goes in loose or wobbles, try 3.6 mm (`INSERT_D`); `INSERT_L` is the
+   longest insert the holes take.
 8. **Fit:** print a corner of the tub and the cover's lip first if the
    printer runs tight; the clearances are 0.15 – 0.4 mm.
 

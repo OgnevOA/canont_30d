@@ -14,7 +14,8 @@ Printed parts, all for PLA or PETG without supports:
     cover       front plate, with everything that mounts inside; printed
                 front face down
     lens_box    closes the sides of the metal CS lens holder round the sensor
-    grip        front grip at the right, with the shutter button in its top
+    grip        front grip at the right, with the shutter button in its top;
+                hollow from the back, printed back face down
     plunger (x2)
 """
 import math
@@ -129,7 +130,7 @@ COLLAR_W, COLLAR_GAP = 1.0, 0.15
 M2_CSK = (1.1, 2.0)     # M2 countersunk from inside: hole and head radius
 
 # Heat-set inserts and screws
-INSERT_D, INSERT_L = 4.0, 5.7   # hole for an M3 insert (OD about 4.6)
+INSERT_D, INSERT_L = 3.8, 5.7   # hole for an M3 insert, 4.2 mm OD
 M3_CLEAR = 1.7          # radius
 M2_PILOT = 0.8          # radius, for the bracket's M2 self-tapping screws
 
@@ -171,18 +172,32 @@ PLUNGER_OUT = 1.0       # stands proud of the bottom when released
 # Front grip at the right, a separate part on the cover's front face, with
 # the shutter in its top: a 12 mm metal pushbutton (M12 x 0.75, 24.5 mm
 # behind its flange, one NO contact, LED), whose body is also the touch
-# sensor for the half press. A hex nut sits in a slot from the grip's back
-# face; the button threads into it from above. Its wires run down a bore and
-# through a hole in the cover into the cavity, beside the battery.
-GRIP = (75.9, OUT[1], 20.0)             # x0 x1 depth
+# sensor for the half press. The grip is hollow from its back face: the
+# button goes through the top wall from above, and its nut, the touch wire's
+# ring terminal and the button's plug-on connector go on from behind, before
+# the grip is screwed to the cover. The wires leave through a hole in the
+# cover into the cavity, beside the battery.
+GRIP = (72.0, OUT[1], 20.0)             # x0 x1 depth
 GRIP_ROUND = 6.0                        # front edges
-BTN_HOLE_R = 6.15                       # M12 thread
-BTN_BODY_R = 6.6                        # bore for the switch body
-BTN_LEN = 31.0                          # flange to the end of the soldered wires
 GRIP_TOP_T = 3.0                        # the panel the button clamps
+BTN_HOLE_R = 6.15                       # M12 thread
+# Pocket: 18 mm wide for the nut (15.8 across its corners) to turn; the
+# connector (12.5 mm) passes easily. Straight walls, then a 45-degree roof in
+# to a 6 mm bridge 2 mm behind the front face.
+POCKET_R, POCKET_FLAT, POCKET_Y0 = 9.0, 3.0, 16.0   # half width, half the bridge, bottom
+POCKET_FRONT = D_FRONT + GRIP[2] - 2.0
+# The button's axis: the nut's corners clear the cover behind it and the
+# roof in front of it as it turns
+BTN_X, BTN_D = 88.0, D_FRONT + 8.8
+BTN_BODY, PLUG_R, PLUG_LEN = 24.5, 6.25, 18.0       # the connector, reference model only
 NUT_FLATS, NUT_T = 13.7, 3.2            # M12 x 0.75 nut, plus a ring terminal for the touch wire
-GRIP_SCREWS = [(79.0, 8.0), (79.0, 52.0), (96.5, 12.0)]   # M3 from inside the cover into inserts
-GRIP_WIRES = (94.5, 98.0, 21.0, 29.0)   # x0 x1 y0 y1: hole in the cover
+GRIP_SCREWS = [(79.0, 8.0), (75.5, 52.0), (96.5, 12.0)]   # M3 from inside the cover into inserts
+GRIP_WIRES = (94.5, 98.0, 17.0, 25.0)   # x0 x1 y0 y1: hole in the cover, below the connector's end
+# Two dowel pins (1.75 mm filament cut to 5 mm, or 2 mm steel) locate the
+# grip on the cover and take the side load off the screws. Both faces print
+# on the bed, so a ridge on either would need supports; pin holes don't.
+GRIP_PINS = [(75.5, 30.0), (99.5, 56.0)]
+PIN_R, PIN_IN_GRIP, PIN_IN_COVER = 1.0, 4.0, 1.5
 HOLE_CLR = 0.2          # radial, caps and plungers in their bores
 
 # ============== Helpers ==============
@@ -406,6 +421,8 @@ def make_cover():
         cuts.append(cyl_d(x, y, 3.2, D_TUB - LIP_H - 0.5, D_TUB - 0.01))
     gx0, gx1, gy0, gy1 = GRIP_WIRES
     cuts.append(box(gx0, gx1, gy0, gy1, D_TUB - 1, D_FRONT + 1))
+    for (x, y) in GRIP_PINS:      # blind, from the front face
+        cuts.append(cyl_d(x, y, PIN_R, D_FRONT - PIN_IN_COVER, D_FRONT + 1))
     # Logo, engraved in the front face; reads correctly from the front:
     # "Canon't" above the lens box, "EOS 128D" below it, as wide as the box
     # at most.
@@ -462,37 +479,29 @@ def make_lens_box():
 
 # ============== Grip ==============
 
-GRIP_X = (GRIP[0] + GRIP[1]) / 2
-GRIP_D = D_FRONT + GRIP[2] / 2
-
-
 def make_grip():
     x0, x1, depth = GRIP
     d0, d1 = D_FRONT, D_FRONT + depth
     g = rbox(x0, x1, OUT[2], OUT[3], d0, d1, R_OUT)
     front = [f for f in g.Faces if abs(f.BoundBox.ZMin + d1) < 1e-6 and abs(f.BoundBox.ZMax + d1) < 1e-6]
     g = g.makeFillet(GRIP_ROUND, front[0].OuterWire.Edges)
-    x, d = GRIP_X, GRIP_D
     top = OUT[3]
-    y_nut = top - GRIP_TOP_T
-    # (printed back face down: the roofs of these horizontal holes point to the front)
-    cuts = [teardrop("y", x, d, BTN_HOLE_R, y_nut - 0.01, top + 1, +1),             # through the top wall
-            teardrop("y", x, d, BTN_BODY_R, top - BTN_LEN, y_nut - NUT_T + 0.01, +1)]  # switch body
-    # Nut slot from the back face: flats facing front and back, so it can't turn
-    r = NUT_FLATS / 2 / math.cos(math.radians(30)) + 0.15
-    a = NUT_FLATS / 2 + 0.15
-    # Flats at d +- a, corners along X; the half toward the back face opens
-    # into a slot the nut drops in through.
-    hexa = [V(x + r, y_nut, -d), V(x + r / 2, y_nut, -(d + a)), V(x - r / 2, y_nut, -(d + a)),
-            V(x - r, y_nut, -d), V(x - r / 2, y_nut, -(d - a)), V(x + r / 2, y_nut, -(d - a))]
-    cuts.append(Part.Face(Part.makePolygon(hexa + [hexa[0]])).extrude(V(0, -NUT_T, 0)))
-    cuts.append(box(x - r, x + r, y_nut - NUT_T, y_nut, d0 - 1, d))
-    # Wire channel from the bore's bottom to the cover's hole
+    y_in = top - GRIP_TOP_T
+    # (printed back face down: the roof of the horizontal hole points to the front)
+    cuts = [teardrop("y", BTN_X, BTN_D, BTN_HOLE_R, y_in - 0.01, top + 1, +1)]   # through the top wall
+    # The pocket, open to the back face
+    r, f, df = POCKET_R, POCKET_FLAT, POCKET_FRONT
+    prof = [(-r, d0 - 1), (r, d0 - 1), (r, df - (r - f)), (f, df), (-f, df), (-r, df - (r - f))]
+    pts = [V(BTN_X + s, POCKET_Y0, -d) for s, d in prof]
+    cuts.append(Part.Face(Part.makePolygon(pts + [pts[0]])).extrude(V(0, y_in - POCKET_Y0, 0)))
+    # It reaches over the cover's wire hole
     gx0, gx1, gy0, gy1 = GRIP_WIRES
-    cuts.append(box(x - 4, gx1, gy0, top - BTN_LEN + 2, d0 - 1, d))
-    # Inserts for the M3 screws from inside the cover
+    cuts.append(box(BTN_X, gx1 + 0.5, gy0 - 0.5, gy1 + 0.5, d0 - 1, d0 + 4))
+    # Inserts for the M3 screws from inside the cover, and the dowel pins
     for (sx, sy) in GRIP_SCREWS:
         cuts.append(cyl_d(sx, sy, INSERT_D / 2, d0 - 1, d0 + INSERT_L + 1))
+    for (px, py) in GRIP_PINS:
+        cuts.append(cyl_d(px, py, PIN_R, d0 - 1, d0 + PIN_IN_GRIP))
     return g.cut(fuse(cuts)).removeSplitter()
 
 
@@ -558,15 +567,16 @@ def battery():
 
 
 def button():
-    """The 12 mm pushbutton, roughly: flange, thread, switch body, wires."""
-    x, d = GRIP_X, GRIP_D
+    """The 12 mm pushbutton, roughly: flange, thread and body, nut, connector."""
+    x, d = BTN_X, BTN_D
     top = OUT[3]
     flange = Part.makeCylinder(7.0, 1.3, V(x, top, -d), V(0, 1, 0))
-    thread = Part.makeCylinder(6.0, 11.5, V(x, top - 11.5, -d), V(0, 1, 0))
-    body = Part.makeCylinder(6.0, BTN_LEN - 11.5, V(x, top - BTN_LEN, -d), V(0, 1, 0))
+    body = Part.makeCylinder(6.0, BTN_BODY, V(x, top - BTN_BODY, -d), V(0, 1, 0))
     nut_y = top - GRIP_TOP_T - NUT_T + 0.3
     nut = Part.makeCylinder(NUT_FLATS / 2, NUT_T - 0.6, V(x, nut_y, -d), V(0, 1, 0))
-    return fuse([flange, thread, body, nut])
+    plug_y = top - BTN_BODY + 6.0 - PLUG_LEN       # over the body's last 6 mm
+    plug = Part.makeCylinder(PLUG_R, PLUG_LEN, V(x, plug_y, -d), V(0, 1, 0))
+    return fuse([flange, body, nut, plug])
 
 
 # ============== Build, check, export ==============
