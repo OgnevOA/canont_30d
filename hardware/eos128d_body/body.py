@@ -192,7 +192,7 @@ BTN_X, BTN_D = 88.0, D_FRONT + 8.8
 BTN_BODY, PLUG_R, PLUG_LEN = 24.5, 6.25, 18.0       # the connector, reference model only
 NUT_FLATS, NUT_T = 13.7, 3.2            # M12 x 0.75 nut, plus a ring terminal for the touch wire
 GRIP_SCREWS = [(79.0, 8.0), (75.5, 52.0), (96.5, 12.0)]   # M3 from inside the cover into inserts
-GRIP_WIRES = (94.5, 98.0, 17.0, 25.0)   # x0 x1 y0 y1: hole in the cover, below the connector's end
+GRIP_WIRES = (93.4, 98.3, 16.5, 30.0)   # x0 x1 y0 y1: hole in the cover, between the battery rib and the lip; 2 mm wires, two abreast
 # Two dowel pins (1.75 mm filament cut to 5 mm, or 2 mm steel) locate the
 # grip on the cover and take the side load off the screws. Both faces print
 # on the bed, so a ridge on either would need supports; pin holes don't.

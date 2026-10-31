@@ -161,8 +161,12 @@ STEP model, seen from behind:
   Behind the eyeball board, the cup leaves 9 mm for its plug and the cable's
   turn.
 - **Shutter:** its wires come through the cover beside the battery, at the
-  right (seen from behind), run down the 6 mm channel between the battery and
-  the right wall, round the battery's lower end and left along the bottom to
+  right (seen from behind), through a 4.9 × 13.5 mm hole that takes the
+  button harness's 2 mm wires two abreast. They are too thick for J3 (JST SH
+  takes about 28 AWG) and for the way round the battery's corner, so splice
+  them to thin wires in the 5 mm channel between the battery and the right
+  wall (or in the grip's pocket), with heat shrink. The thin wires run down
+  the channel, round the battery's lower end and left along the bottom to
   J3.
 
 Left side: microSD slot (push the card in with a fingernail), the e-paper
