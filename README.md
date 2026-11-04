@@ -34,6 +34,7 @@ which still has a light meter, exposure modes and Wi-Fi sharing.
 | M5Stack Core2 | ESP32 with PSRAM, 320×240 touch screen, SD card slot, battery |
 | ADNS-3080 module | The 3DRobotics breakout with a lens (often sold for ArduPilot optical flow) |
 | Case | 3D printable: [`hardware/ADNS3080_1.3mf`](hardware/ADNS3080_1.3mf) |
+| Case, CS lens | For a CS lens on a C-CS adapter ring, printed without supports: see [`hardware/adns3080_case`](hardware/adns3080_case) |
 | GB sensor module | *Next sensor, not yet built:* an M5Stack-format board for a Game Boy Camera sensor, see [`hardware/gb_module`](hardware/gb_module) |
 | 128D carrier | *Next camera, not yet built:* the XIAO RP2040 sensor board of the Canon't EOS 128D (Game Boy Camera sensor, e-paper screen), see [`hardware/eos128d_carrier`](hardware/eos128d_carrier) |
 | 128D body | *Not yet printed:* its 3D-printable enclosure, with a metal CS lens holder on the front, made in FreeCAD, see [`hardware/eos128d_body`](hardware/eos128d_body) |
