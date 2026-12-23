@@ -1,4 +1,5 @@
 #include "Ui.h"
+#include "Camera.h"
 
 M5Canvas canvas(&M5.Display);
 
@@ -316,8 +317,10 @@ static void dumpScreen() {
 //   T x y             tap
 //   F L|R|U|D         swipe
 //   K                 calibrate the lens, in live view with white paper over it
+//   L                 the lens calibration (see cameraSendLens)
 //   P                 save a picture to the card: 30x30 RGB bytes follow, once
 //                     the camera has answered READY
+//   R speed frames    raw sensor frames at that shutter (see cameraSendRaw)
 //   S                 screenshot (see dumpScreen)
 static void serialConsole(Input& in) {
     static char line[24];
@@ -338,10 +341,17 @@ static void serialConsole(Input& in) {
             case 'T': in.tap = sscanf(line + 1, "%hd %hd", &in.x, &in.y) == 2; break;
             case 'F': in.flick = (Flick)line[2]; in.x = SCREEN_W / 2; in.y = 200; break;
             case 'K': in.calibrate = true; break;
+            case 'L': cameraSendLens(); break;
             case 'P': {
                 static uint8_t picture[30 * 30 * 3];
                 Serial.println("READY");
                 if (Serial.readBytes(picture, sizeof(picture)) == sizeof(picture)) in.picture = picture;
+                break;
+            }
+            case 'R': {
+                int speed = 0, frames = 1;
+                sscanf(line + 1, "%d %d", &speed, &frames);
+                cameraSendRaw(speed, frames);
                 break;
             }
             case 'S': dumpScreen(); break;

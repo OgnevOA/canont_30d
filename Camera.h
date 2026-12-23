@@ -68,4 +68,10 @@ bool cameraCapture(uint8_t* image, CaptureInfo* info, void (*progress)(int, int)
 // before auto levels hide it.
 float cameraMeterEV();
 
+// Send frames to USB serial exactly as the sensor reads them, at any shutter
+// speed it can run, for measuring. Leaves the settings and exposure as they were.
+void cameraSendRaw(int speed, int frames);
+// Send the lens calibration the same way.
+void cameraSendLens();
+
 #endif // CAMERA_H

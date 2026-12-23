@@ -451,3 +451,38 @@ bool cameraCapture(uint8_t* image, CaptureInfo* info, void (*progress)(int, int)
 float cameraMeterEV() {
     return meterEV;
 }
+
+// "RAW speed frames", then 900 bytes of 0-63 a frame, column by column. A frame
+// that could not be read goes out as 0xFF, so the count always holds.
+void cameraSendRaw(int speed, int frames) {
+    const int slowest = shutterDenominator(shutterCount() - 1);
+    const int fastest = shutterDenominator(0);
+    if (testMode || speed < slowest || speed > fastest || frames < 1) {
+        Serial.printf("RAW refused: %s, speed %d to %d, 1 frame or more\n",
+                      testMode ? "no sensor" : "bad request", slowest, fastest);
+        return;
+    }
+
+    uint16_t cycles = A3080_CLOCK_HZ / speed;
+    if (sensor.setExposure(cycles, A3080::minFramePeriodFor(cycles)) && readRawFrame()) {
+        Serial.printf("\nRAW %d %d\n", speed, frames);
+        for (int n = 0; n < frames; n++) {
+            if (!readRawFrame()) memset(rawFrame, 0xFF, sizeof(rawFrame));
+            Serial.write(rawFrame, sizeof(rawFrame));
+        }
+        Serial.println();
+    } else {
+        Serial.println("RAW refused: the sensor did not take the shutter");
+    }
+    cameraApplyExposure();
+}
+
+// "LENS", then the light reaching each pixel, 255 = the most, column by column.
+// All 255 if the lens has not been calibrated.
+void cameraSendLens() {
+    Serial.print("\nLENS\n");
+    for (int i = 0; i < IMAGE_SIZE; i++) {
+        Serial.write(lensCalibrated ? lensLight[i] : (uint8_t)255);
+    }
+    Serial.println();
+}

@@ -170,7 +170,9 @@ interface can be driven and checked from a computer:
 | `T x y` | Tap |
 | `F L` / `F R` / `F U` / `F D` | Swipe |
 | `K` | [Calibrate the lens](#calibrating-the-lens) |
+| `L` | Send the lens calibration |
 | `P` | Save a color picture to the card, 30×30 RGB. Use `devctl.py … P=photo.png` |
+| `R speed frames` | Send raw sensor frames at that shutter speed (400 to 48000), without touching the settings |
 | `S` | Dump a screenshot |
 
 [`tools/devctl.py`](tools/devctl.py) sends commands and saves screenshots as
@@ -180,7 +182,18 @@ PNG (needs Pillow):
 python3 tools/devctl.py /dev/ttyUSB0 shots "T 270 50" S=quick "C" W=500 S=live
 ```
 
-The screenshots in `docs/screenshots` were taken this way. The designs in
+[`tools/raw.py`](tools/raw.py) uses `R` to save raw frames as JSON, for measuring:
+
+```sh
+python3 tools/raw.py red.json 8000:4 2000:4 400:8    # speed:frames
+```
+
+[`tools/color_shot.sh`](tools/color_shot.sh) uses it to take a color photo: it
+asks for a red, a green and a blue filter in turn, then mixes the three shots.
+The sensor needs an IR-cut filter, and its yellow protective tape peeled off.
+Colors are balanced for an LED lamp.
+
+The screenshots in `docs/screenshots` were taken with `devctl.py`. The designs in
 [`docs/mockups`](docs/mockups) came first and were rendered with the device's
 own fonts.
 
