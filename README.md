@@ -28,6 +28,8 @@ which still has a light meter, exposure modes and Wi-Fi sharing.
 - **Wi-Fi transfer**: the camera starts its own access point and shows a QR
   code to join it. Your phone then opens a page listing every picture to
   download.
+- **Color photos**, with patience: three shots through red, green and blue
+  filters, [mixed on a computer](#color-photos)
 - Pictures are saved as `IMG_0001.BMP`, `IMG_0002.BMP`, … on the SD card
 
 ## Hardware
@@ -159,6 +161,23 @@ Every screen is drawn into a full-screen canvas in PSRAM and pushed when it's
 complete. Live view pushes only the 240×240 viewfinder each frame, and the
 sidebar only when something on it changes.
 
+## Color photos
+
+![Doc and Marty from LEGO's Back to the Future set](docs/color_test/doc_and_marty.png)
+
+*LEGO's Doc and Marty, in all 900 pixels.*
+
+The sensor only sees gray, so a color photo takes three shots, through a red, a
+green and a blue filter. With the camera on USB and everything keeping still:
+
+```sh
+tools/color_shot.sh photo.png
+```
+
+It asks for each filter in turn, then mixes the shots (needs Python with Pillow).
+The sensor needs an IR-cut filter, and its yellow protective tape peeled off.
+Keep something white in view: the brightest part of the picture is taken for white.
+
 ## Development console
 
 The firmware accepts commands over USB serial (115200 baud), one per line, so the
@@ -187,11 +206,6 @@ python3 tools/devctl.py /dev/ttyUSB0 shots "T 270 50" S=quick "C" W=500 S=live
 ```sh
 python3 tools/raw.py red.json 8000:4 2000:4 400:8    # speed:frames
 ```
-
-[`tools/color_shot.sh`](tools/color_shot.sh) uses it to take a color photo: it
-asks for a red, a green and a blue filter in turn, then mixes the three shots.
-The sensor needs an IR-cut filter, and its yellow protective tape peeled off.
-Keep something white in view: the brightest part of the picture is taken for white.
 
 The screenshots in `docs/screenshots` were taken with `devctl.py`. The designs in
 [`docs/mockups`](docs/mockups) came first and were rendered with the device's
