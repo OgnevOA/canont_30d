@@ -191,7 +191,7 @@ python3 tools/raw.py red.json 8000:4 2000:4 400:8    # speed:frames
 [`tools/color_shot.sh`](tools/color_shot.sh) uses it to take a color photo: it
 asks for a red, a green and a blue filter in turn, then mixes the three shots.
 The sensor needs an IR-cut filter, and its yellow protective tape peeled off.
-Colors are balanced for an LED lamp.
+Keep something white in view: the brightest part of the picture is taken for white.
 
 The screenshots in `docs/screenshots` were taken with `devctl.py`. The designs in
 [`docs/mockups`](docs/mockups) came first and were rendered with the device's

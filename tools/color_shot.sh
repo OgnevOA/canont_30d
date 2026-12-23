@@ -11,7 +11,7 @@ for shot in red green blue; do
     read -rp "Put the ${shot^^} filter on, then press Enter "
     # The same speeds for all three, so the colours keep their balance
     python3 "$tools/raw.py" "$dir/$shot.json" \
-        48000:2 24000:2 12000:2 6000:3 3000:3 1500:4 750:6 400:16 lens
+        48000:2 24000:2 12000:2 6000:3 3000:3 1500:4 750:10 400:40 lens
 done
 
 python3 "$tools/color_mix.py" "$dir"/{red,green,blue}.json "$out"

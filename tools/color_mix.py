@@ -2,7 +2,8 @@
 
 usage: color_mix.py red.json green.json blue.json photo.png
 
-The shots come from raw.py, all with the same speeds and with "lens".
+The shots come from raw.py, all with the same speeds and with "lens". Something
+white should be in view: the brightest part of the picture comes out white.
 """
 import json
 import sys
@@ -44,14 +45,19 @@ def light(path):
 
 shots = [light(path) for path in sys.argv[1:4]]
 photo = [[max(0, sum(m * v for m, v in zip(row, pixel))) for row in MIX] for pixel in zip(*shots)]
-white = sorted(max(p) for p in photo)[-9] or 1      # the brightest 1% may blow out
+# The sensor's first column reads too low to give a colour: repeat the second
+for i in range(0, 900, 30):
+    photo[i] = photo[i + 1]
+
+# White balance: whatever the lamp, take the brightest 5% of the picture for white
+gain = [1 / (sorted(channel)[-45] or 1) for channel in zip(*photo)]
 
 
-def srgb(v):
-    v = min(1, v / white)
-    return round(255 * (12.92 * v if v <= 0.0031308 else 1.055 * v ** (1 / 2.4) - 0.055))
+def tone(v):
+    # A little more contrast than the usual 1/2.2, which looks flat at 30x30
+    return round(255 * min(1, v) ** (1 / 1.7))
 
 
 image = Image.new("RGB", (30, 30))
-image.putdata([tuple(srgb(v) for v in p) for p in photo])
+image.putdata([tuple(tone(v * g) for v, g in zip(p, gain)) for p in photo])
 image.resize((480, 480), Image.NEAREST).save(sys.argv[4])
