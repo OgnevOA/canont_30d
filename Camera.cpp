@@ -1,6 +1,7 @@
 #include "Camera.h"
 #include "Settings.h"
 
+#include <Preferences.h>
 #include <SPI.h>
 
 // A3080 pins. MOSI=23, MISO=38, SCK=18 are the M-Bus SPI pins.
@@ -16,6 +17,19 @@
 #define LEVELS_CLIP_PIXELS 4
 #define LEVELS_MIN_RANGE   32
 
+// What the sensor reads in the dark, in its own 64 steps, which light adds to in
+// a straight line. Its first column reads lower than the others.
+#define SENSOR_BLACK       3
+#define SENSOR_BLACK_COL0  0
+
+// Lens correction: frames averaged to calibrate, the range the brightest spot
+// of the paper must fall in (steps above black), and the most a corner may be
+// brightened, so a lens that leaves one unlit does not fill it with noise.
+#define LENS_FRAMES        64
+#define LENS_MIN_PEAK      20
+#define LENS_MAX_PEAK      58
+#define LENS_MAX_GAIN      8
+
 // Mid gray for the light meter, on the 0-255 scale.
 #define METER_TARGET       118.0f
 
@@ -27,6 +41,13 @@
 #define AE_BIG_STEP_EV     1.5f
 #define AE_SETTLE_FRAMES   2
 
+// Highlights that blow out are gone for good, so it also gives up to a stop of
+// exposure to keep them: once more than 2% of the frame is pure white, and back
+// up only if that would leave less than 1%, so it does not hunt between speeds.
+#define AE_BLOWN_PIXELS    18
+#define AE_BLOWN_RETURN    9
+#define AE_BLOWN_MAX_EV    1.0f
+
 static A3080 sensor(A3080_CS_PIN, A3080_RESET_PIN);
 static bool testMode = false;
 static bool exposureOk = false;
@@ -34,6 +55,9 @@ static uint8_t rawFrame[IMAGE_SIZE];
 static uint32_t testPatternCounter = 0;
 static float meterEV = 0;
 static int aeSettleFrames = 0;
+static uint8_t lensLight[IMAGE_SIZE];   // light reaching each pixel, 255 = the most
+static bool lensCalibrated = false;
+static Preferences prefs;
 
 // ============== Shutter speeds ==============
 
@@ -121,6 +145,11 @@ void cameraBegin() {
     }
 
     cameraApplyExposure();
+
+    prefs.begin("a3080cam", true);
+    lensCalibrated = prefs.isKey("lens")
+                     && prefs.getBytes("lens", lensLight, sizeof(lensLight)) == sizeof(lensLight);
+    prefs.end();
 }
 
 bool cameraTestMode() {
@@ -150,9 +179,26 @@ bool cameraApplyExposure() {
     return applyExposure(true);
 }
 
-// One correction per call, from the exposure of the frame just read. The test
+// Light at one shutter index relative to another.
+static float lightRatio(int from, int to) {
+    return (float)shutterDenominator(from) / shutterDenominator(to);
+}
+
+// How many pixels would be pure white with this many times the light. The
+// sensor is linear, so the frame in hand answers that for any shutter.
+static int blownPixels(const uint8_t* image, float light) {
+    const float black = SENSOR_BLACK * 255 / 63.0f;
+    const float limit = black + (255 - black) / light - 0.5f;
+    int count = 0;
+    for (int i = 0; i < IMAGE_SIZE; i++) {
+        if (image[i] > limit) count++;
+    }
+    return count;
+}
+
+// One correction per call, from the frame just read and its exposure. The test
 // pattern does not respond to the shutter, so it would only run to one end.
-static void autoExposure(float ev) {
+static void autoExposure(const uint8_t* image, float ev) {
     if (testMode || !settings.autoExposure) return;
     if (aeSettleFrames > 0) {
         aeSettleFrames--;
@@ -163,7 +209,19 @@ static void autoExposure(float ev) {
     int step = 0;
     if (ev > AE_DEADBAND_EV)       step = ev > AE_BIG_STEP_EV ? -2 : -1;
     else if (ev < -AE_DEADBAND_EV) step = ev < -AE_BIG_STEP_EV ? 2 : 1;
-    int index = constrain((int)settings.shutterIndex + step, 0, (int)shutterCount() - 1);
+
+    const int current = settings.shutterIndex;
+    const int slowest = shutterCount() - 1;
+    if (step >= 0 && current > 0 && blownPixels(image, 1) > AE_BLOWN_PIXELS
+        && ev + log2f(lightRatio(current, current - 1)) >= -AE_BLOWN_MAX_EV) {
+        step = -1;
+    }
+    while (step > 0 && ev >= -AE_BLOWN_MAX_EV
+           && blownPixels(image, lightRatio(current, min(current + step, slowest))) > AE_BLOWN_RETURN) {
+        step--;
+    }
+
+    int index = constrain(current + step, 0, slowest);
     if (index == settings.shutterIndex) return;
 
     settings.shutterIndex = index;
@@ -179,6 +237,73 @@ void cameraSetLed(bool on) {
     if (!testMode) {
         sensor.setLedAlwaysOn(on);
     }
+}
+
+// ============== Lens correction ==============
+
+// Pixels come column by column, so the first column is the first 30.
+static int blackLevel(int i) {
+    return i < A3080_FRAME_HEIGHT ? SENSOR_BLACK_COL0 : SENSOR_BLACK;
+}
+
+static bool readRawFrame();
+
+bool cameraCalibrateLens() {
+    if (testMode) return false;
+
+    static uint16_t sum[IMAGE_SIZE];
+    memset(sum, 0, sizeof(sum));
+    for (int n = 0; n < LENS_FRAMES; n++) {
+        if (!readRawFrame()) return false;
+        for (int i = 0; i < IMAGE_SIZE; i++) {
+            sum[i] += rawFrame[i] & 0x3F;
+        }
+    }
+
+    // Each pixel averaged with its neighbours, because in a dark corner the
+    // sensor's steps are coarse. Pixels on an edge only average along it: the
+    // inner neighbours alone would make it look brighter than it is.
+    static float light[IMAGE_SIZE];
+    float peak = 0;
+    for (int x = 0; x < A3080_FRAME_WIDTH; x++) {
+        for (int y = 0; y < A3080_FRAME_HEIGHT; y++) {
+            int rx = (x > 0 && x < A3080_FRAME_WIDTH - 1) ? 1 : 0;
+            int ry = (y > 0 && y < A3080_FRAME_HEIGHT - 1) ? 1 : 0;
+            float total = 0;
+            for (int nx = x - rx; nx <= x + rx; nx++) {
+                for (int ny = y - ry; ny <= y + ry; ny++) {
+                    int i = nx * A3080_FRAME_HEIGHT + ny;
+                    total += (float)sum[i] / LENS_FRAMES - blackLevel(i);
+                }
+            }
+            float average = total / ((2 * rx + 1) * (2 * ry + 1));
+            light[x * A3080_FRAME_HEIGHT + y] = average;
+            peak = max(peak, average);
+        }
+    }
+    if (peak < LENS_MIN_PEAK || peak > LENS_MAX_PEAK) {
+        Serial.printf("Lens not calibrated: paper too %s (%.1f steps, want %d to %d)\n",
+                      peak < LENS_MIN_PEAK ? "dark" : "bright", peak, LENS_MIN_PEAK, LENS_MAX_PEAK);
+        return false;
+    }
+
+    uint8_t darkest = 255;
+    for (int i = 0; i < IMAGE_SIZE; i++) {
+        lensLight[i] = (uint8_t)constrain(light[i] * 255 / peak + 0.5f, 255.0f / LENS_MAX_GAIN, 255.0f);
+        darkest = min(darkest, lensLight[i]);
+    }
+    lensCalibrated = true;
+
+    prefs.begin("a3080cam", false);
+    bool stored = prefs.putBytes("lens", lensLight, sizeof(lensLight)) == sizeof(lensLight);
+    prefs.end();
+    Serial.printf("Lens calibrated: peak %.1f steps, darkest corner -%.1f stops%s\n",
+                  peak, log2f(255.0f / darkest), stored ? "" : " (NOT stored)");
+    return stored;
+}
+
+bool cameraLensCalibrated() {
+    return lensCalibrated;
 }
 
 // ============== Images ==============
@@ -214,6 +339,17 @@ static bool readRawFrame() {
         return true;
     }
     return sensor.getFrame(rawFrame);
+}
+
+// A pixel summed over some frames, as 8-bit gray. Lens correction scales up
+// what is above black by the light the lens kept from that pixel, so the middle
+// of the picture comes out as it was.
+static uint8_t toGray(int i, uint32_t sum, int frames) {
+    float steps = (float)sum / frames;
+    if (settings.lensCorrection && lensCalibrated) {
+        steps = SENSOR_BLACK + (steps - blackLevel(i)) * 255 / lensLight[i];
+    }
+    return (uint8_t)constrain(steps * 255 / 63 + 0.5f, 0.0f, 255.0f);
 }
 
 // Stretch the histogram so the darkest and brightest few pixels land on black
@@ -260,7 +396,7 @@ bool cameraLiveFrame(uint8_t* image) {
 
     uint32_t sum = 0;
     for (int i = 0; i < IMAGE_SIZE; i++) {
-        image[i] = (uint8_t)(((rawFrame[i] & 0x3F) * 255) / 63);
+        image[i] = toGray(i, rawFrame[i] & 0x3F, 1);
         sum += image[i];
     }
 
@@ -269,7 +405,7 @@ bool cameraLiveFrame(uint8_t* image) {
     float mean = max(1.0f, (float)sum / IMAGE_SIZE);
     float ev = log2f(mean / METER_TARGET);
     meterEV += (ev - meterEV) * 0.3f;
-    autoExposure(ev);
+    autoExposure(image, ev);
 
     if (settings.autoLevels) {
         applyAutoLevels(image);
@@ -297,9 +433,8 @@ bool cameraCapture(uint8_t* image, CaptureInfo* info, void (*progress)(int, int)
         }
     }
 
-    uint32_t fullScale = 63UL * frames;
     for (int i = 0; i < IMAGE_SIZE; i++) {
-        image[i] = (uint8_t)((accumulator[i] * 255UL + fullScale / 2) / fullScale);
+        image[i] = toGray(i, accumulator[i], frames);
     }
     if (settings.autoLevels) {
         applyAutoLevels(image);

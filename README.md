@@ -15,10 +15,13 @@ which still has a light meter, exposure modes and Wi-Fi sharing.
 - **Live view** at 8× scale (240×240) with an AF point, plus a real exposure
   level indicator driven by the brightness of the frame
 - **Shutter speeds** from 1/48000 to 1/400 in half-stop steps, or **P mode**:
-  automatic exposure that adjusts the shutter as you point the camera around
+  automatic exposure that adjusts the shutter as you point the camera around,
+  and goes up to a stop darker to keep highlights from blowing out
 - **Frame stacking**: average 2–16 frames per shot to cut noise and resolve
   tones between the sensor's 64 levels
 - **Auto levels**: stretches the contrast to full black and white
+- **Lens correction**: evens out the dark corners, once
+  [calibrated](#calibrating-the-lens) for the lens
 - **Review** after each shot with a histogram, then save or discard
 - **Playback** with swipe navigation, a thumbnail index, shot info and delete
 - **Canon-style menus**: Quick Control (Q) and a tabbed MENU
@@ -108,6 +111,23 @@ password):
 
 ![Wi-Fi transfer](docs/mockups/08_wifi.png)
 
+### Calibrating the lens
+
+A lens throws less light into the corners than the middle: 2.4 stops less, on
+the one this was measured with. To have the camera even that out, do this once
+per lens:
+
+1. Hold a sheet of white paper flat against the front of the lens, facing a lamp
+   or a window.
+2. In live view, send `K` from the [development console](#development-console):
+
+```sh
+python3 tools/devctl.py /dev/ttyUSB0 shots K
+```
+
+The screen says `LENS CALIBRATED`, and the camera remembers it. **Lens
+correction** in the MENU turns it off and on.
+
 ### Image files
 
 Every picture is a 30×30, 24-bit grayscale BMP, so anything can open it. The
@@ -127,7 +147,7 @@ still open, just without shot info.
 |---|---|
 | `ADNS3090_Camera.ino` | Startup and main loop |
 | `A3080` | ADNS-3080 driver: registers, frame capture, exposure |
-| `Camera` | Sensor setup, shutter speeds, stacking, auto levels, light meter, P mode |
+| `Camera` | Sensor setup, shutter speeds, stacking, lens correction, auto levels, light meter, P mode |
 | `Storage` | SD card, file naming, BMP read/write |
 | `Settings` | Preferences in NVS |
 | `Ui` | Screen buffer in PSRAM, theme, icons, touch and key input |
@@ -149,6 +169,7 @@ interface can be driven and checked from a computer:
 | `A` `B` `C` `M` | Press shutter, play, Q, or hold Q (menu) |
 | `T x y` | Tap |
 | `F L` / `F R` / `F U` / `F D` | Swipe |
+| `K` | [Calibrate the lens](#calibrating-the-lens) |
 | `S` | Dump a screenshot |
 
 [`tools/devctl.py`](tools/devctl.py) sends commands and saves screenshots as
@@ -174,6 +195,10 @@ own fonts.
   `cfg.serial_baudrate` before `M5.begin()`.
 - **The ADNS-3080 has no gain control.** Exposure is the shutter only, so "auto
   ISO" is really automatic shutter (P mode).
+- **The ADNS-3080 is linear.** Its readings climb in a straight line with the
+  light, from about 3 in the dark to 63. That's what makes lens correction a
+  single multiplication per pixel. The first column is the odd one out, and
+  reads about 3 lower.
 
 ## Credits
 

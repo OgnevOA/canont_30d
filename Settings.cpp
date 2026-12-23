@@ -8,6 +8,7 @@ Settings settings = {
     .autoExposure = false,
     .stackIndex = 0,
     .autoLevels = false,
+    .lensCorrection = true,
     .smoothScaling = false,
     .beep = true,
     .review = true,
@@ -29,6 +30,7 @@ void loadSettings() {
     settings.autoExposure = preferences.getBool("autoExp", false);
     settings.stackIndex = preferences.getUChar("stackIdx", 0);
     settings.autoLevels = preferences.getBool("autoLevels", false);
+    settings.lensCorrection = preferences.getBool("lensCorr", true);
     settings.smoothScaling = preferences.getBool("smooth", false);
     settings.beep = preferences.getBool("beep", true);
     settings.review = preferences.getBool("review", true);
@@ -38,11 +40,11 @@ void loadSettings() {
     settings.shutterIndex = nearestShutterIndex(shutter);
     if (settings.stackIndex >= STACK_OPTION_COUNT) settings.stackIndex = 0;
 
-    Serial.printf("Settings loaded: shutter=1/%u%s stack=%u levels=%d smooth=%d beep=%d review=%d meter=%d\n",
+    Serial.printf("Settings loaded: shutter=1/%u%s stack=%u levels=%d lens=%d smooth=%d beep=%d review=%d meter=%d\n",
                   shutterDenominator(settings.shutterIndex), settings.autoExposure ? " (auto)" : "",
                   STACK_OPTIONS[settings.stackIndex],
-                  settings.autoLevels, settings.smoothScaling, settings.beep,
-                  settings.review, settings.meter);
+                  settings.autoLevels, settings.lensCorrection, settings.smoothScaling,
+                  settings.beep, settings.review, settings.meter);
 }
 
 void saveSettings() {
@@ -51,6 +53,7 @@ void saveSettings() {
     preferences.putBool("autoExp", settings.autoExposure);
     preferences.putUChar("stackIdx", settings.stackIndex);
     preferences.putBool("autoLevels", settings.autoLevels);
+    preferences.putBool("lensCorr", settings.lensCorrection);
     preferences.putBool("smooth", settings.smoothScaling);
     preferences.putBool("beep", settings.beep);
     preferences.putBool("review", settings.review);

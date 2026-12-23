@@ -186,6 +186,10 @@ public:
     }
 
     void update(const Input& in) override {
+        if (in.calibrate) {
+            bool ok = cameraCalibrateLens();
+            showToast(ok ? "LENS CALIBRATED" : "NOT CALIBRATED", ok ? col::green : col::redHi);
+        }
         if (in.tap) {
             // Touch shutter: tapping the picture takes it.
             if (viewRect.contains(in.x, in.y) || shutterRect.contains(in.x, in.y)) {

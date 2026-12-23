@@ -12,6 +12,7 @@ struct Settings {
     bool autoExposure;      // Program mode: live view picks shutterIndex itself
     uint8_t stackIndex;     // Index into STACK_OPTIONS, 0 = single frame
     bool autoLevels;        // Stretch contrast in live view and captures
+    bool lensCorrection;    // Even out the lens's dark corners, once calibrated
     bool smoothScaling;     // false = sharp pixels, true = bilinear
     bool beep;              // Key and shutter sounds
     bool review;            // Show each capture before saving it

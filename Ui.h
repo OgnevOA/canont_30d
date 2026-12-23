@@ -116,6 +116,7 @@ struct Input {
     bool play;          // B
     bool quick;         // C click
     bool menu;          // C hold
+    bool calibrate;     // calibrate the lens, from the console only
 };
 
 // Poll once per loop, after M5.update(). Also reads the development console on

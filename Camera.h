@@ -2,8 +2,8 @@
  * Camera.h - the sensor, the image pipeline and exposure
  *
  * Images leave this module as 8-bit gray in the sensor's column-major order,
- * 900 bytes each. Stacking and auto levels are applied here, so screens only
- * ever see finished images.
+ * 900 bytes each. Stacking, lens correction and auto levels are applied here,
+ * so screens only ever see finished images.
  */
 
 #ifndef CAMERA_H
@@ -45,6 +45,14 @@ bool cameraExposureOk();
 // LED off while nobody is looking through the camera.
 void cameraSetLed(bool on);
 
+// ============== Lens correction ==============
+
+// Measure how the lens darkens the corners, with nothing in view but blank,
+// evenly lit white paper, and remember it until the next time. Once per lens.
+// Returns whether the paper was lit well enough to go by.
+bool cameraCalibrateLens();
+bool cameraLensCalibrated();
+
 // ============== Images ==============
 
 // One live view frame, processed per settings. Also updates the light meter
@@ -56,8 +64,8 @@ bool cameraLiveFrame(uint8_t* image);
 // after each stacked frame, for an on-screen counter.
 bool cameraCapture(uint8_t* image, CaptureInfo* info, void (*progress)(int, int));
 
-// Exposure of the last live frame relative to mid gray, in stops. Measured on
-// the raw frame, before auto levels hide it.
+// Exposure of the last live frame relative to mid gray, in stops. Measured
+// before auto levels hide it.
 float cameraMeterEV();
 
 #endif // CAMERA_H

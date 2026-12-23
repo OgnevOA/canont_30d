@@ -23,7 +23,7 @@ class MenuScreen : public Screen {
     }
 
     int rowCount() {
-        const int counts[TABS] = {5, 3, 6, 2};
+        const int counts[TABS] = {6, 3, 6, 2};
         return counts[tab];
     }
 
@@ -55,6 +55,14 @@ class MenuScreen : public Screen {
             case SHOOT * 10 + 4:
                 *label = "Exposure meter";
                 snprintf(value, size, settings.meter ? "On" : "Off");
+                return true;
+            case SHOOT * 10 + 5:
+                *label = "Lens correction";
+                if (!cameraLensCalibrated()) {
+                    snprintf(value, size, "Not calibrated");
+                    return false;
+                }
+                snprintf(value, size, settings.lensCorrection ? "On" : "Off");
                 return true;
 
             case PLAY * 10 + 0:
@@ -115,6 +123,7 @@ class MenuScreen : public Screen {
             case SHOOT * 10 + 2: settings.autoLevels = !settings.autoLevels; break;
             case SHOOT * 10 + 3: settings.review = !settings.review; break;
             case SHOOT * 10 + 4: settings.meter = !settings.meter; break;
+            case SHOOT * 10 + 5: settings.lensCorrection = !settings.lensCorrection; break;
             case PLAY * 10 + 2:
                 // Two taps, like deleting a single image.
                 if (deleteArmed) {

@@ -292,6 +292,7 @@ static void dumpScreen() {
 //   A / B / C / M     shutter, play, Q, menu (C held)
 //   T x y             tap
 //   F L|R|U|D         swipe
+//   K                 calibrate the lens, in live view with white paper over it
 //   S                 screenshot (see dumpScreen)
 static void serialConsole(Input& in) {
     static char line[24];
@@ -311,6 +312,7 @@ static void serialConsole(Input& in) {
             case 'M': in.menu = true; break;
             case 'T': in.tap = sscanf(line + 1, "%hd %hd", &in.x, &in.y) == 2; break;
             case 'F': in.flick = (Flick)line[2]; in.x = SCREEN_W / 2; in.y = 200; break;
+            case 'K': in.calibrate = true; break;
             case 'S': dumpScreen(); break;
         }
     }
