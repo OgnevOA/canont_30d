@@ -23,7 +23,10 @@ int storageCount();
 const String& storageName(int index);
 
 bool storageSave(const uint8_t* image, const CaptureInfo& info, String* savedName);
-bool storageLoad(int index, uint8_t* image, CaptureInfo* info);
+// A colour picture made elsewhere: 30x30 RGB, row by row from the top.
+bool storageSaveColor(const uint8_t* rgb, String* savedName);
+// Colour goes to rgb if given, laid out as above; image is always gray.
+bool storageLoad(int index, uint8_t* image, CaptureInfo* info, uint8_t* rgb = nullptr);
 bool storageDelete(int index);
 int storageDeleteAll();
 

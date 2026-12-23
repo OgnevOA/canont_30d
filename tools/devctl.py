@@ -2,7 +2,8 @@
 
 usage: devctl.py PORT OUTDIR STEP...
   STEP is a console command sent as a line ("A", "T 260 50", "F L"),
-  "S=name" to save a screenshot as OUTDIR/name.png, or "W=ms" to wait.
+  "S=name" to save a screenshot as OUTDIR/name.png, "P=photo.png" to put a
+  picture on the camera's card, or "W=ms" to wait.
 Each command is followed by a short settle delay.
 """
 import fcntl
@@ -89,9 +90,35 @@ def screenshot(name):
     raise TimeoutError("no screenshot")
 
 
+def picture(path):
+    # Down to the sensor's 30 pixels across, centred on black if it is less high.
+    photo = Image.open(path).convert("RGB")
+    photo = photo.resize((30, min(30, round(30 * photo.height / photo.width))), Image.BOX)
+    img = Image.new("RGB", (30, 30))
+    img.paste(photo, (0, (30 - photo.height) // 2))
+    buf.clear()
+    send("P")
+    deadline = time.time() + 10
+    while b"READY" not in buf:
+        if time.time() > deadline:
+            raise TimeoutError("the camera is not ready for a picture")
+        pump(0.02)
+    data = img.tobytes()
+    while data:
+        try:
+            data = data[os.write(fd, data):]
+        except BlockingIOError:
+            time.sleep(0.005)
+    pump(2)
+    print(bytes(buf).decode("utf-8", "replace").replace("READY", "").strip() or "no answer: is there a card?")
+    buf.clear()
+
+
 for step in steps:
     if step.startswith("S="):
         screenshot(step[2:])
+    elif step.startswith("P="):
+        picture(step[2:])
     elif step.startswith("W="):
         pump(int(step[2:]) / 1000)
     else:

@@ -77,6 +77,8 @@ struct Rect {
 
 // 8-bit gray, column-major, scaled into the canvas.
 void uiDrawImage(const uint8_t* image, int x, int y, int scale, bool smooth);
+// The same for 8-bit RGB, row by row from the top.
+void uiDrawColor(const uint8_t* rgb, int x, int y, int scale, bool smooth);
 // Scale a canvas region's brightness to amount/256, for overlays on images.
 void uiDarken(int x, int y, int w, int h, uint8_t amount);
 
@@ -117,6 +119,7 @@ struct Input {
     bool quick;         // C click
     bool menu;          // C hold
     bool calibrate;     // calibrate the lens, from the console only
+    const uint8_t* picture;     // 30x30 RGB sent over the console, or null
 };
 
 // Poll once per loop, after M5.update(). Also reads the development console on

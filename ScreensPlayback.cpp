@@ -21,6 +21,7 @@ static void drawEmpty(const char* title) {
 
 class PlaybackScreen : public Screen {
     uint8_t image[IMAGE_SIZE];
+    uint8_t rgb[IMAGE_SIZE * 3];
     CaptureInfo info;
     bool loaded = false;
     bool deleteArmed = false;
@@ -37,9 +38,9 @@ class PlaybackScreen : public Screen {
         playIndex = constrain(playIndex, 0, count - 1);
 
         canvas.fillScreen(col::black);
-        loaded = storageLoad(playIndex, image, &info);
+        loaded = storageLoad(playIndex, image, &info, rgb);
         if (loaded) {
-            uiDrawImage(image, 0, 0, VIEW_SCALE, settings.smoothScaling);
+            uiDrawColor(rgb, 0, 0, VIEW_SCALE, settings.smoothScaling);
         } else {
             uiText(FONT_LABEL, VIEW_SIZE / 2, VIEW_SIZE / 2, "Can't read file", col::redHi,
                    textdatum_t::middle_center);
@@ -163,8 +164,8 @@ public:
 
 class IndexScreen : public Screen {
     static const int COLS = 4, ROWS = 3, PER_PAGE = COLS * ROWS;
-    uint8_t thumbs[PER_PAGE][IMAGE_SIZE];
-    bool thumbOk[PER_PAGE];
+    uint8_t gray[IMAGE_SIZE];
+    uint8_t rgb[IMAGE_SIZE * 3];
     int page = 0;
 
     Rect thumbRect(int slot) {
@@ -193,9 +194,8 @@ class IndexScreen : public Screen {
         for (int i = first; i < last; i++) {
             int slot = i - first;
             Rect r = thumbRect(slot);
-            thumbOk[slot] = storageLoad(i, thumbs[slot], nullptr);
-            if (thumbOk[slot]) {
-                uiDrawImage(thumbs[slot], r.x, r.y, 2, false);
+            if (storageLoad(i, gray, nullptr, rgb)) {
+                uiDrawColor(rgb, r.x, r.y, 2, false);
             } else {
                 canvas.drawRect(r.x, r.y, r.w, r.h, col::faint);
                 uiText(FONT_SMALL, r.x + r.w / 2, r.y + r.h / 2, "?", col::faint,

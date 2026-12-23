@@ -121,7 +121,9 @@ static uint32_t get32(const uint8_t* p) {
     return p[0] | (p[1] << 8) | (p[2] << 16) | ((uint32_t)p[3] << 24);
 }
 
-bool storageSave(const uint8_t* image, const CaptureInfo& info, String* savedName) {
+// RGB row by row from the top. The two info words land in the header's reserved
+// fields, 0 for none.
+static bool saveBmp(const uint8_t* rgb, uint16_t speed, uint16_t flags, String* savedName) {
     if (!ready) return false;
 
     // Skip numbers already taken, in case the card has files from elsewhere.
@@ -139,9 +141,8 @@ bool storageSave(const uint8_t* image, const CaptureInfo& info, String* savedNam
     file[0] = 'B';
     file[1] = 'M';
     put32(file + 2, BMP_FILE_SIZE);
-    put16(file + 6, info.speed);
-    put16(file + 8, INFO_MAGIC | (info.levels ? INFO_LEVELS : 0) | (info.autoExposure ? INFO_AUTO : 0)
-                    | (info.stack & INFO_STACK_MASK));
+    put16(file + 6, speed);
+    put16(file + 8, flags);
     put32(file + 10, BMP_HEADER_SIZE);
     put32(file + 14, 40);
     put32(file + 18, A3080_FRAME_WIDTH);
@@ -150,14 +151,14 @@ bool storageSave(const uint8_t* image, const CaptureInfo& info, String* savedNam
     put16(file + 28, 24);
     put32(file + 34, BMP_ROW_SIZE * A3080_FRAME_HEIGHT);
 
-    // Column-major source, bottom-up BGR rows out.
+    // Bottom-up BGR rows out.
     for (int y = 0; y < A3080_FRAME_HEIGHT; y++) {
         uint8_t* row = file + BMP_HEADER_SIZE + (A3080_FRAME_HEIGHT - 1 - y) * BMP_ROW_SIZE;
         for (int x = 0; x < A3080_FRAME_WIDTH; x++) {
-            uint8_t gray = image[x * A3080_FRAME_HEIGHT + y];
-            row[x * 3 + 0] = gray;
-            row[x * 3 + 1] = gray;
-            row[x * 3 + 2] = gray;
+            const uint8_t* pixel = rgb + (y * A3080_FRAME_WIDTH + x) * 3;
+            row[x * 3 + 0] = pixel[2];
+            row[x * 3 + 1] = pixel[1];
+            row[x * 3 + 2] = pixel[0];
         }
     }
 
@@ -185,7 +186,24 @@ bool storageSave(const uint8_t* image, const CaptureInfo& info, String* savedNam
     return true;
 }
 
-bool storageLoad(int index, uint8_t* image, CaptureInfo* info) {
+bool storageSave(const uint8_t* image, const CaptureInfo& info, String* savedName) {
+    // Captures are gray and column-major.
+    static uint8_t rgb[IMAGE_SIZE * 3];
+    for (int y = 0; y < A3080_FRAME_HEIGHT; y++) {
+        for (int x = 0; x < A3080_FRAME_WIDTH; x++) {
+            memset(rgb + (y * A3080_FRAME_WIDTH + x) * 3, image[x * A3080_FRAME_HEIGHT + y], 3);
+        }
+    }
+    uint16_t flags = INFO_MAGIC | (info.levels ? INFO_LEVELS : 0) | (info.autoExposure ? INFO_AUTO : 0)
+                     | (info.stack & INFO_STACK_MASK);
+    return saveBmp(rgb, info.speed, flags, savedName);
+}
+
+bool storageSaveColor(const uint8_t* rgb, String* savedName) {
+    return saveBmp(rgb, 0, 0, savedName);
+}
+
+bool storageLoad(int index, uint8_t* image, CaptureInfo* info, uint8_t* rgb) {
     if (!ready || index < 0 || index >= (int)names.size()) return false;
 
     static uint8_t file[BMP_FILE_SIZE];
@@ -214,6 +232,12 @@ bool storageLoad(int index, uint8_t* image, CaptureInfo* info) {
         for (int x = 0; x < A3080_FRAME_WIDTH; x++) {
             const uint8_t* bgr = row + x * 3;
             image[x * A3080_FRAME_HEIGHT + y] = (bgr[2] * 38 + bgr[1] * 75 + bgr[0] * 15) >> 7;
+            if (rgb) {
+                uint8_t* pixel = rgb + (y * A3080_FRAME_WIDTH + x) * 3;
+                pixel[0] = bgr[2];
+                pixel[1] = bgr[1];
+                pixel[2] = bgr[0];
+            }
         }
     }
 

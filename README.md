@@ -170,6 +170,7 @@ interface can be driven and checked from a computer:
 | `T x y` | Tap |
 | `F L` / `F R` / `F U` / `F D` | Swipe |
 | `K` | [Calibrate the lens](#calibrating-the-lens) |
+| `P` | Save a color picture to the card, 30×30 RGB. Use `devctl.py … P=photo.png` |
 | `S` | Dump a screenshot |
 
 [`tools/devctl.py`](tools/devctl.py) sends commands and saves screenshots as

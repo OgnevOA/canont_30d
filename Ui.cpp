@@ -99,6 +99,29 @@ void uiDrawImage(const uint8_t* image, int x, int y, int scale, bool smooth) {
     }
 }
 
+void uiDrawColor(const uint8_t* rgb, int x, int y, int scale, bool smooth) {
+    uint16_t* buf = (uint16_t*)canvas.getBuffer();
+    const int n = 30;
+    for (int py = 0; py < n * scale; py++) {
+        int y0 = py / scale;
+        int wy = smooth ? py % scale : 0;
+        int y1 = min(y0 + 1, n - 1);
+        uint16_t* dst = buf + (y + py) * SCREEN_W + x;
+        for (int px = 0; px < n * scale; px++) {
+            int x0 = px / scale;
+            int wx = smooth ? px % scale : 0;
+            int x1 = min(x0 + 1, n - 1);
+            uint8_t c[3];
+            for (int k = 0; k < 3; k++) {
+                int top = rgb[(y0 * n + x0) * 3 + k] * (scale - wx) + rgb[(y0 * n + x1) * 3 + k] * wx;
+                int bottom = rgb[(y1 * n + x0) * 3 + k] * (scale - wx) + rgb[(y1 * n + x1) * 3 + k] * wx;
+                c[k] = (top * (scale - wy) + bottom * wy) / (scale * scale);
+            }
+            dst[px] = swap16(col::rgb(c[0], c[1], c[2]));
+        }
+    }
+}
+
 void uiDarken(int x, int y, int w, int h, uint8_t amount) {
     uint16_t* buf = (uint16_t*)canvas.getBuffer();
     for (int yy = max(0, y); yy < min(SCREEN_H, y + h); yy++) {
@@ -293,6 +316,8 @@ static void dumpScreen() {
 //   T x y             tap
 //   F L|R|U|D         swipe
 //   K                 calibrate the lens, in live view with white paper over it
+//   P                 save a picture to the card: 30x30 RGB bytes follow, once
+//                     the camera has answered READY
 //   S                 screenshot (see dumpScreen)
 static void serialConsole(Input& in) {
     static char line[24];
@@ -313,6 +338,12 @@ static void serialConsole(Input& in) {
             case 'T': in.tap = sscanf(line + 1, "%hd %hd", &in.x, &in.y) == 2; break;
             case 'F': in.flick = (Flick)line[2]; in.x = SCREEN_W / 2; in.y = 200; break;
             case 'K': in.calibrate = true; break;
+            case 'P': {
+                static uint8_t picture[30 * 30 * 3];
+                Serial.println("READY");
+                if (Serial.readBytes(picture, sizeof(picture)) == sizeof(picture)) in.picture = picture;
+                break;
+            }
             case 'S': dumpScreen(); break;
         }
     }

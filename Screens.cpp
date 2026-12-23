@@ -22,6 +22,10 @@ void screensBegin() {
 
 void screensLoop() {
     Input in = uiReadInput();
+    if (in.picture && storageSaveColor(in.picture, nullptr)) {
+        openPlayback(-1);
+        return;
+    }
     Screen* before = current;
 
     if (!current->key(in)) {
